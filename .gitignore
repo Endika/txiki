@@ -22,3 +22,5 @@ Thumbs.db
 *.mmdb
 *.mmdb.gz
 supabase/functions/_shared/geo-data.ts
+.stryker-tmp
+reports
