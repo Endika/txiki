@@ -48,9 +48,13 @@ const parseV6Groups = (s: string): number[] | null => {
   return all
 }
 
-const parseIp = (raw: string): Parsed | null => {
+const withoutZone = (raw: string): string => {
   const zone = raw.indexOf('%')
-  const s = (zone === -1 ? raw : raw.slice(0, zone)).toLowerCase()
+  return (zone === -1 ? raw : raw.slice(0, zone)).toLowerCase()
+}
+
+const parseIp = (raw: string): Parsed | null => {
+  const s = withoutZone(raw)
   if (!s.includes(':')) {
     const v4 = parseV4(s)
     return v4 === null ? null : { v4 }
@@ -68,6 +72,7 @@ const streamBytes = async (stream: ReadableStream<Uint8Array>): Promise<Uint8Arr
 
 const toBase64 = (bytes: Uint8Array): string => {
   let bin = ''
+  // Stryker disable next-line EqualityOperator: the extra iteration appends an empty chunk
   for (let i = 0; i < bytes.length; i += 0x8000) {
     bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   }
@@ -76,6 +81,7 @@ const toBase64 = (bytes: Uint8Array): string => {
 
 const V4_MAX = 0xffffffff
 const V6_MAX = (1n << 64n) - 1n
+// Stryker disable next-line ArithmeticOperator: key > V6_MAX is skipped anyway when the last range already ends at the top
 const V6_FULL_MAX = (1n << 128n) - 1n
 
 type FullRange = { start: bigint; end: bigint; country: string }
@@ -84,13 +90,12 @@ const parseFull = (raw: string, v6: boolean): bigint | null => {
   const p = parseIp(raw)
   if (!p || 'v4' in p === v6) return null
   if ('v4' in p) return BigInt(p.v4)
-  const zone = raw.indexOf('%')
-  const g = parseV6Groups((zone === -1 ? raw : raw.slice(0, zone)).toLowerCase())
+  const g = parseV6Groups(withoutZone(raw))
   return g ? g.reduce((acc, x) => (acc << 16n) | BigInt(x), 0n) : null
 }
 
 const gaps = (ranges: FullRange[], max: bigint): { end: bigint; nextStart: bigint | null }[] => {
-  const sorted = [...ranges].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0))
+  const sorted = [...ranges].sort((a, b) => Number(a.start - b.start))
   const out: { end: bigint; nextStart: bigint | null }[] = []
   sorted.forEach((r, i) => {
     const next = sorted[i + 1]
@@ -115,6 +120,7 @@ export async function encodeRanges(
     if (is6 && 'v4' in s) throw new Error(`IPv6 range inside ::ffff:0:0/96: ${start}`)
     const bs = parseFull(start, is6)
     const be = parseFull(end, is6)
+    // Stryker disable next-line ConditionalExpression,CallExpression: parseIp already validated the start; the check only narrows the type
     if (bs === null) throw new Error(`invalid range start: ${start}`)
     if (be === null) throw new Error(`invalid range end: ${end}`)
     if (is6) {
@@ -127,11 +133,11 @@ export async function encodeRanges(
   for (const r of full6) v6.set(r.start >> 64n, r.country)
   for (const g of gaps(full4, BigInt(V4_MAX))) {
     const key = Number(g.end) + 1
-    if (!v4.has(key)) v4.set(key, 'ZZ')
+    v4.set(key, 'ZZ')
   }
   for (const g of gaps(full6, V6_FULL_MAX)) {
-    const key = (g.end + 1n + V6_MAX) >> 64n
-    if (key > V6_MAX || v6.has(key)) continue
+    const key = (g.end >> 64n) + 1n
+    if (key > V6_MAX) continue
     if (g.nextStart === null || key < g.nextStart >> 64n) v6.set(key, 'ZZ')
   }
 
@@ -157,7 +163,7 @@ export async function encodeRanges(
     out.push(delta, index(v4.get(start)!))
   }
   let prev6 = 0n
-  for (const start of [...v6.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+  for (const start of [...v6.keys()].sort((a, b) => Number(a - b))) {
     let delta = start - prev6
     prev6 = start
     while (delta >= 0x80n) {
@@ -176,6 +182,7 @@ export async function encodeRanges(
 export async function createLookup(geo: GeoData): Promise<Lookup> {
   const bin = atob(geo.data)
   const packed = new Uint8Array(bin.length)
+  // Stryker disable next-line EqualityOperator: writing past the end of a typed array is a no-op
   for (let i = 0; i < bin.length; i++) packed[i] = bin.charCodeAt(i)
   const raw = await streamBytes(
     new Response(packed).body!.pipeThrough(new DecompressionStream('deflate')),
@@ -213,10 +220,13 @@ export async function createLookup(geo: GeoData): Promise<Lookup> {
     for (let shift = 0; ; shift += 7) {
       const b = next()
       const v = b & 0x7f
+      // Stryker disable next-line EqualityOperator: shift only takes multiples of 7, never 32
       if (shift < 32) {
         dLo = (dLo | (v << shift)) >>> 0
+        // Stryker disable next-line EqualityOperator: shift only takes multiples of 7, never 25
         if (shift > 25) dHi = (dHi | (v >>> (32 - shift))) >>> 0
       } else {
+        // Stryker disable next-line ArithmeticOperator: JS shift counts wrap modulo 32, so +32 and -32 are the same
         dHi = (dHi | (v << (shift - 32))) >>> 0
       }
       if (b < 0x80) break
@@ -233,6 +243,7 @@ export async function createLookup(geo: GeoData): Promise<Lookup> {
 
   const find4 = (key: number): number => {
     let l = 0
+    // Stryker disable next-line ArithmeticOperator: reading past the end never satisfies the comparison, so the search ends on the same answer
     let h = v4.length - 1
     let ans = -1
     while (l <= h) {
@@ -246,6 +257,7 @@ export async function createLookup(geo: GeoData): Promise<Lookup> {
   }
   const find6 = (kHi: number, kLo: number): number => {
     let l = 0
+    // Stryker disable next-line ArithmeticOperator: reading past the end never satisfies the comparison, so the search ends on the same answer
     let h = hi.length - 1
     let ans = -1
     while (l <= h) {
