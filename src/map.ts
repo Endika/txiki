@@ -54,13 +54,12 @@ export function fitViewBox(groups: PointGroup[], world: World): ViewBox {
   const minY = Math.min(...xy.map((p) => p.y))
   const maxY = Math.max(...xy.map((p) => p.y))
   const aspect = ww / wh
-  let w = Math.max((maxX - minX) * (1 + MARGIN), MIN_WIDTH)
-  let h = w / aspect
-  if (h < (maxY - minY) * (1 + MARGIN)) {
-    h = (maxY - minY) * (1 + MARGIN)
-    w = h * aspect
-  }
-  if (w >= ww || h >= wh) return world.viewBox
+  const h = Math.max(
+    Math.max((maxX - minX) * (1 + MARGIN), MIN_WIDTH) / aspect,
+    (maxY - minY) * (1 + MARGIN),
+  )
+  const w = h * aspect
+  if (w >= ww) return world.viewBox
   const x = Math.min(Math.max((minX + maxX) / 2 - w / 2, wx), wx + ww - w)
   const y = Math.min(Math.max((minY + maxY) / 2 - h / 2, wy), wy + wh - h)
   return [x, y, w, h]

@@ -42,6 +42,19 @@ describe('groupPoints', () => {
     expect(a).toEqual(b)
   })
 
+  it('never reports a negative zero', () => {
+    const [g] = groupPoints([at(-0.001, -0.002)])
+    expect([Object.is(g!.lat, 0), Object.is(g!.lon, 0)]).toEqual([true, true])
+  })
+
+  it('keeps the first spelling when two clicks share an instant', () => {
+    const [g] = groupPoints([
+      at(1, 1, '2026-10-01T10:00:00Z'),
+      at(1, 1, '2026-10-01T10:00:00.000Z'),
+    ])
+    expect(g!.lastAt).toBe('2026-10-01T10:00:00Z')
+  })
+
   it('returns nothing for no points', () => {
     expect(groupPoints([])).toEqual([])
   })
@@ -74,6 +87,21 @@ describe('fitViewBox', () => {
     expect(fitViewBox(groups, world)).toBe(world.viewBox)
   })
 
+  it('grows the box to the vertical span when it is taller than wide', () => {
+    const [x, y, w, h] = fitViewBox(groupPoints([at(60, 10), at(-20, 10)]), world)
+    expect([x, y, w, h]).toEqual([-120, -72, 260, 104].map((n) => expect.closeTo(n)))
+  })
+
+  it('uses the vertical span only when it needs more room than the width gives', () => {
+    const [, , w, h] = fitViewBox(groupPoints([at(1.5, 10), at(-1.5, 10)]), world)
+    expect([w, h]).toEqual([expect.closeTo(9.75), expect.closeTo(3.9)])
+  })
+
+  it('returns the very same world box when the fit is exactly as large', () => {
+    const small: World = { viewBox: [0, 0, 130, 52], countries: [] }
+    expect(fitViewBox(groupPoints([at(0, 0), at(0, 100)]), small)).toBe(small.viewBox)
+  })
+
   it('never leaves the world', () => {
     for (const [lat, lon] of [
       [83, 179.9],
@@ -95,6 +123,8 @@ describe('tier', () => {
     expect(tier(0, 10)).toBe(0)
     expect(tier(10, 10)).toBe(4)
     expect(tier(1, 1)).toBe(4)
+    expect(tier(5, 0)).toBe(0)
+    expect(tier(-1, 10)).toBe(0)
   })
 
   it('splits the maximum into quartiles, rounding up', () => {
