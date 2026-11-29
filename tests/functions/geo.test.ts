@@ -3,6 +3,11 @@ import { createLookup, encodeRanges } from '../../supabase/functions/_shared/geo
 
 type Row = { start: string; end: string; country: string }
 
+const everything: Row[] = [
+  { start: '0.0.0.0', end: '255.255.255.255', country: 'US' },
+  { start: '::', end: 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', country: 'US' },
+]
+
 const build = async (rows: Row[]) => createLookup(await encodeRanges(rows))
 
 const small: Row[] = [
@@ -43,8 +48,14 @@ describe('geo encode/decode', () => {
     expect(lookup('1.0.4.0')).toBeNull()
     expect(lookup('2001:db8:1::1')).toBeNull()
     expect(lookup('::1')).toBeNull()
-    const noZero = await build([{ start: '1.0.0.0', end: '1.0.0.255', country: 'AU' }])
+    const noZero = await build([
+      { start: '1.0.0.0', end: '1.0.0.255', country: 'AU' },
+      { start: '1.0.1.0', end: '1.0.1.255', country: 'CN' },
+      { start: '2001:db8::', end: '2001:db8:ffff:ffff:ffff:ffff:ffff:ffff', country: 'AU' },
+      { start: '2001:db9::', end: '2001:db9:ffff:ffff:ffff:ffff:ffff:ffff', country: 'CN' },
+    ])
     expect(noZero('0.0.0.1')).toBeNull()
+    expect(noZero('2001::1')).toBeNull()
   })
 
   it('turns holes between rows into null instead of the previous country', async () => {
@@ -72,10 +83,27 @@ describe('geo encode/decode', () => {
     expect(lookup('2001:db8:0:2::')).toBeNull()
   })
 
+  it('keeps a range that starts on the /64 right after a short one', async () => {
+    const lookup = await build([
+      { start: '2001:db8::', end: '2001:db8::ffff', country: 'AA' },
+      { start: '2001:db8:0:1::', end: '2001:db8:0:1::ff', country: 'BB' },
+    ])
+    expect(lookup('2001:db8:0:1::5')).toBe('BB')
+  })
+
+  it('keeps the /64 of a range that ends on its first address', async () => {
+    const lookup = await build([
+      { start: '2001:db8::', end: '2001:db8:0:3::', country: 'AA' },
+      { start: '2001:db8:0:9::', end: '2001:db8:0:9::ffff', country: 'BB' },
+    ])
+    expect(lookup('2001:db8:0:3::1')).toBe('AA')
+    expect(lookup('2001:db8:0:4::')).toBeNull()
+  })
+
   it('rejects IPv6 rows inside ::ffff:0:0/96 instead of overwriting the IPv4 table', async () => {
     await expect(
       encodeRanges([{ start: '::ffff:0:0', end: '::ffff:ffff:ffff', country: 'US' }]),
-    ).rejects.toThrow()
+    ).rejects.toThrow('IPv6 range inside ::ffff:0:0/96')
   })
 
   it('rejects inconsistent GeoData', async () => {
@@ -95,6 +123,89 @@ describe('geo encode/decode', () => {
     expect(lookup('1.0.0.4')).toBe('AU')
     expect(lookup('8.8.8.8')).toBe('US')
     expect(lookup('2001:db8::99')).toBe('DE')
+    expect(lookup('8.8.9.0')).toBeNull()
+  })
+
+  it('finds every hole whatever the order of the rows', async () => {
+    const lookup = await build([
+      { start: '3.0.0.0', end: '3.0.0.255', country: 'CC' },
+      { start: '1.0.0.0', end: '1.0.0.255', country: 'AA' },
+      { start: '2.0.0.0', end: '2.0.0.255', country: 'BB' },
+      { start: '2001:db8:3::', end: '2001:db8:3:0:ffff:ffff:ffff:ffff', country: 'CC' },
+      { start: '2001:db8:1::', end: '2001:db8:1:0:ffff:ffff:ffff:ffff', country: 'AA' },
+      { start: '2001:db8:2::', end: '2001:db8:2:0:ffff:ffff:ffff:ffff', country: 'BB' },
+    ])
+    for (const ip of ['1.0.1.0', '2.0.1.0', '3.0.1.0', '2001:db8:1:1::', '2001:db8:2:1::'])
+      expect(lookup(ip), ip).toBeNull()
+    expect(['1.0.0.9', '2.0.0.9', '3.0.0.9'].map(lookup)).toEqual(['AA', 'BB', 'CC'])
+    expect(['2001:db8:1::9', '2001:db8:2::9', '2001:db8:3::9'].map(lookup)).toEqual([
+      'AA',
+      'BB',
+      'CC',
+    ])
+  })
+
+  it('keeps a range that starts in the /64 where the previous one ends', async () => {
+    const lookup = await build([
+      { start: '2001:db8::', end: '2001:db8::ffff', country: 'AA' },
+      { start: '2001:db8::2:0', end: '2001:db8:0:5:ffff:ffff:ffff:ffff', country: 'BB' },
+    ])
+    expect(lookup('2001:db8:0:1::')).toBe('BB')
+    expect(lookup('2001:db8:0:5::1')).toBe('BB')
+    expect(lookup('2001:db8:0:6::')).toBeNull()
+  })
+
+  it('keeps the very last /64 addressable', async () => {
+    const lookup = await build([
+      {
+        start: 'ffff:ffff:ffff:fffd::',
+        end: 'ffff:ffff:ffff:fffe:ffff:ffff:ffff:ffff',
+        country: 'AA',
+      },
+    ])
+    expect(lookup('ffff:ffff:ffff:fffe::1')).toBe('AA')
+    expect(lookup('ffff:ffff:ffff:ffff::1')).toBeNull()
+    const midway = await build([
+      {
+        start: 'ffff:ffff:ffff:ffff::',
+        end: 'ffff:ffff:ffff:ffff:7fff:ffff:ffff:ffff',
+        country: 'BB',
+      },
+    ])
+    expect(midway('ffff:ffff:ffff:ffff::1')).toBe('BB')
+  })
+
+  it('encodes gaps of exactly 128 addresses', async () => {
+    const lookup = await build([
+      { start: '0.0.0.128', end: '0.0.0.255', country: 'AA' },
+      { start: '0.0.1.0', end: '0.0.1.127', country: 'BB' },
+    ])
+    expect(lookup('0.0.0.128')).toBe('AA')
+    expect(lookup('0.0.1.0')).toBe('BB')
+  })
+
+  it('stores each country code once and rejects a 257th code', async () => {
+    const rows = (n: number): Row[] =>
+      Array.from({ length: n }, (_, i) => ({
+        start: `1.${i >> 8}.${i & 255}.0`,
+        end: `1.${i >> 8}.${i & 255}.255`,
+        country: `C${i % 255}`,
+      }))
+    expect((await encodeRanges(rows(300))).codes).toHaveLength(256)
+    await expect(
+      encodeRanges(rows(256).map((r, i) => ({ ...r, country: `C${i}` }))),
+    ).rejects.toThrow('more than 256 distinct country codes')
+  })
+
+  it.each([
+    [{ start: 'nope', end: '1.0.0.1', country: 'AA' }, 'invalid range start: nope'],
+    [{ start: '1.0.0.0x', end: '1.0.0.9', country: 'AA' }, 'invalid range start: 1.0.0.0x'],
+    [{ start: '1.0.0.0', end: 'nope', country: 'AA' }, 'invalid range end: nope'],
+    [{ start: '1.0.0.0', end: '::1', country: 'AA' }, 'invalid range end: ::1'],
+    [{ start: '::1', end: '1.0.0.0', country: 'AA' }, 'invalid range end: 1.0.0.0'],
+    [{ start: '::ffff:1.0.0.0', end: '::ffff:1.0.0.9', country: 'AA' }, 'IPv6 range inside'],
+  ])('rejects the malformed row %j', async (row, message) => {
+    await expect(encodeRanges([row])).rejects.toThrow(message)
   })
 
   it('handles an empty table', async () => {
@@ -104,7 +215,7 @@ describe('geo encode/decode', () => {
   })
 
   it('returns null, never throws, on invalid input', async () => {
-    const lookup = await build(small)
+    const lookup = await build(everything)
     for (const bad of [
       '',
       'garbage',
@@ -114,6 +225,11 @@ describe('geo encode/decode', () => {
       '1.2.3.-4',
       '1.2.3.',
       '01.2.3.4x',
+      '1.2.3.4x',
+      '::ffff:999.1.1.1',
+      '1:2:3:4:5:6:7::8',
+      '1:2:3:4:5:6:7:8::9',
+      '1:2:3:4:5:6:7:8::1::2',
       ':::',
       '1::2::3',
       '12345::',
@@ -125,12 +241,15 @@ describe('geo encode/decode', () => {
     ]) {
       expect(lookup(bad), bad).toBeNull()
     }
+    for (const good of ['1:2:3:4:5:6::7', '::ffff:1:2', '255.255.255.255'])
+      expect(lookup(good), good).toBe('US')
   })
 
   it('accepts the IPv6 notations a proxy can send', async () => {
     const lookup = await build(small)
     expect(lookup('::ffff:8.8.8.8')).toBe('US')
     expect(lookup('::FFFF:8.8.8.8')).toBe('US')
+    expect(lookup('::ffff:808:808')).toBe('US')
     expect(lookup('2001:DB8:0:1:0:0:0:0')).toBe('DE')
     expect(lookup('2001:db8:0:1::%eth0')).toBe('DE')
     expect(lookup('fe80::1%eth0')).toBeNull()
