@@ -1,12 +1,17 @@
-import { InvalidTargetError, type ClickResult } from '@/api/port'
+import type { ClickResult } from '@/api/port'
 import { h, icon } from '@/dom'
 import { t } from '@/i18n'
 import { displayTarget } from '@/url'
+import {
+  LOCATION_OPTIONS,
+  asksLocation,
+  clickRequest,
+  failureKind,
+  modelWithin,
+  once,
+} from './go-logic'
 import { clickList } from './privacy'
 import type { View, ViewDeps } from './types'
-
-const LOCATION_TIMEOUT_MS = 10_000
-const MODEL_TIMEOUT_MS = 300
 
 type State =
   | { kind: 'loading' }
@@ -14,18 +19,6 @@ type State =
   | { kind: 'invalid' }
   | { kind: 'gone' }
   | { kind: 'ask'; click: ClickResult; waiting: boolean }
-
-async function modelWithin(deps: ViewDeps): Promise<string | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), MODEL_TIMEOUT_MS)
-  })
-  try {
-    return await Promise.race([deps.deviceModel().catch(() => null), timeout])
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 export function goView(
   container: HTMLElement,
@@ -49,23 +42,17 @@ export function goView(
   }
 
   function fetchClick(): Promise<ClickResult | null> {
-    let pending = deps.clicks.get(code)
-    if (!pending) {
-      pending = modelWithin(deps).then((model) =>
-        deps.api.click(code, {
-          lang: deps.client.lang,
-          tz: deps.client.tz,
-          referrer: deps.client.referrer,
-          bot: deps.webdriver,
+    return once(deps.clicks, code, async () =>
+      deps.api.click(
+        code,
+        clickRequest(deps.client, {
+          webdriver: deps.webdriver,
           channel,
           screen: deps.screenSize(),
-          model,
+          model: await modelWithin(deps.deviceModel),
         }),
-      )
-      deps.clicks.set(code, pending)
-      pending.catch(() => deps.clicks.delete(code))
-    }
-    return pending
+      ),
+    )
   }
 
   async function load(): Promise<void> {
@@ -75,14 +62,14 @@ export function goView(
       click = await fetchClick()
     } catch (cause) {
       if (disposed) return
-      show({ kind: cause instanceof InvalidTargetError ? 'invalid' : 'failed' })
+      show({ kind: failureKind(cause) })
       return
     }
     if (disposed) return
     if (click === null) show({ kind: 'gone' })
-    else if (click.askLocation && click.locationToken !== null && deps.geolocation) {
+    else if (asksLocation(click, deps.geolocation !== null))
       show({ kind: 'ask', click, waiting: false })
-    } else leave(click.target)
+    else leave(click.target)
   }
 
   function share(click: ClickResult): void {
@@ -98,7 +85,7 @@ export function goView(
           .finally(() => leave(click.target))
       },
       () => leave(click.target),
-      { timeout: LOCATION_TIMEOUT_MS, maximumAge: 0, enableHighAccuracy: false },
+      LOCATION_OPTIONS,
     )
   }
 
