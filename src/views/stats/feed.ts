@@ -5,15 +5,12 @@ import { t } from '@/i18n'
 import { pairClicksWithPoints } from '@/stats-logic'
 import { osmLink } from '../map'
 import { block } from './blocks'
-import { country, deviceLabel, plain } from './labels'
+import { clickLine, coordinates, placesNote } from './feed-logic'
 
 export function feed(stats: Stats, now: number): HTMLElement[] {
   const { clicks, unmatched: extra } = pairClicksWithPoints(stats.recent, stats.points)
   const items = clicks.map(({ click: c, point }) => {
-    const parts: string[] = [c.city ?? country(c.country), deviceLabel(c.device), plain(c.browser)]
-    if (c.network) parts.push(c.network)
-    if (c.referrerHost) parts.push(t('viaWeb', { host: c.referrerHost }))
-    const text = h('span', {}, parts.join(' · '))
+    const text = h('span', {}, clickLine(c))
     if (c.channel) text.append(' ', h('span', { class: 'tag' }, c.channel))
     if (point) text.append(' · ', osmLink(point.lat, point.lon, t('mapLink')))
     return h('li', {}, h('time', { datetime: c.at }, clockTime(c.at, now)), text)
@@ -22,7 +19,7 @@ export function feed(stats: Stats, now: number): HTMLElement[] {
     block(
       '',
       t('blockRecent'),
-      stats.points.length > 0 ? t('blockRecentPlaces', { n: stats.points.length }) : null,
+      placesNote(stats.points.length),
       h('ul', { class: 'feed' }, ...items),
     ),
   ]
@@ -40,7 +37,7 @@ export function feed(stats: Stats, now: number): HTMLElement[] {
               'li',
               {},
               h('time', { datetime: p.at }, clockTime(p.at, now)),
-              h('span', {}, osmLink(p.lat, p.lon, `${p.lat.toFixed(2)}, ${p.lon.toFixed(2)}`)),
+              h('span', {}, osmLink(p.lat, p.lon, coordinates(p))),
             ),
           ),
         ),

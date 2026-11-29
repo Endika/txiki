@@ -1,7 +1,7 @@
 import { h, icon } from '@/dom'
 import { t } from '@/i18n'
 import { NOTE_MAX } from '@/note-crypto'
-import { noteTooLong, type NoteState } from '@/note-state'
+import { draftOf, noteFromText, planNoteSave, type NoteState } from '@/note-state'
 
 export interface NoteHost {
   note: NoteState
@@ -30,8 +30,8 @@ export function noteRow(host: NoteHost): HTMLElement {
   async function submit(value: string): Promise<void> {
     if (saving) return
     draft = value
-    const text = value.trim()
-    if (noteTooLong(text)) {
+    const plan = planNoteSave(value)
+    if (plan.kind === 'too-long') {
       error = t('noteTooLong', { max: NOTE_MAX })
       draw()
       return
@@ -39,14 +39,14 @@ export function noteRow(host: NoteHost): HTMLElement {
     saving = true
     error = null
     draw()
-    const saved = await host.save(text === '' ? null : text)
+    const saved = await host.save(plan.text)
     saving = false
     if (!saved) {
       error = t('noteSaveError')
       draw()
       return
     }
-    current = text === '' ? { kind: 'none' } : { kind: 'text', text }
+    current = noteFromText(plan.text)
     close()
   }
 
@@ -92,7 +92,7 @@ export function noteRow(host: NoteHost): HTMLElement {
 
   function drawView(): HTMLElement[] {
     const begin = (): void => {
-      draft = current.kind === 'text' ? current.text : ''
+      draft = draftOf(current)
       editing = true
       draw()
     }

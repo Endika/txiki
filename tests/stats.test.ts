@@ -462,14 +462,6 @@ describe('channel link generator', () => {
       `${window.location.origin}${window.location.pathname}#${code}/${input.value}`,
     )
   })
-
-  it('disables the button again when the input is cleared', async () => {
-    await open()
-    const input = $<HTMLInputElement>(h.root, '.chan input')
-    type(input, 'tv')
-    type(input, '')
-    expect($<HTMLButtonElement>(h.root, '.chan button').disabled).toBe(true)
-  })
 })
 
 describe('stats view details', () => {

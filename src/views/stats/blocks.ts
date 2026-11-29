@@ -1,9 +1,10 @@
 import type { Stats } from '@/api/port'
-import { OTHER_KEY, barList, collapse, dayLine, hourColumns, type BarItem } from '@/charts'
+import { barList, dayLine, hourColumns, type BarItem } from '@/charts'
 import { h } from '@/dom'
-import { dayLabel, localDay, shiftDay } from '@/format'
+import { dayLabel } from '@/format'
 import { getLocale, t, type MessageKey } from '@/i18n'
 import { worldMap, type WorldMap } from '../map'
+import { DAYS, captionText, dayAxis, hasMapData, hourAxis } from './blocks-logic'
 import {
   channel,
   city,
@@ -15,8 +16,6 @@ import {
   plain,
   screenLabel,
 } from './labels'
-
-const DAYS = 14
 
 export interface MapHost {
   disposed(): boolean
@@ -41,20 +40,13 @@ function axis(...labels: string[]): HTMLElement {
   return h('div', { class: 'axis', 'aria-hidden': 'true' }, ...labels.map((l) => h('span', {}, l)))
 }
 
-function summary(items: BarItem[], label: (k: string | null) => string): string {
-  return collapse(items, 5)
-    .map((i) => `${i.key === OTHER_KEY ? t('other') : label(i.key)} ${i.count}`)
-    .join(' · ')
-}
-
 function captionFor(title: MessageKey, items: BarItem[], label: (k: string | null) => string) {
-  return items.length > 0 ? h('p', { class: 'cap' }, `${t(title)}: ${summary(items, label)}`) : null
+  const text = captionText(title, items, label)
+  return text === null ? null : h('p', { class: 'cap' }, text)
 }
 
 export function charts(stats: Stats, now: number, map: MapHost): HTMLElement[] {
-  const today = localDay(now)
-  const start = shiftDay(today, -(DAYS - 1))
-  const mid = shiftDay(today, -Math.floor(DAYS / 2))
+  const { today, labels } = dayAxis(now)
   const days = block(
     'half',
     t('blockDays'),
@@ -65,7 +57,7 @@ export function charts(stats: Stats, now: number, map: MapHost): HTMLElement[] {
       summary: t('daysSummary', { n: DAYS }),
       label: (day, n) => `${dayLabel(day)}: ${n}`,
     }),
-    axis(dayLabel(start), dayLabel(mid), t('today')),
+    axis(...labels),
   )
   const hours = block(
     'half',
@@ -75,11 +67,7 @@ export function charts(stats: Stats, now: number, map: MapHost): HTMLElement[] {
       summary: t('hoursSummary'),
       label: (hour, n) => `${t('hourShort', { h: hour })}: ${n}`,
     }),
-    axis(
-      ...[0, 6, 12, 18, 23].map((hour, i) =>
-        i === 0 ? t('hourShort', { h: hour }) : String(hour),
-      ),
-    ),
+    axis(...hourAxis()),
   )
   const where = block(
     'third',
@@ -143,7 +131,7 @@ function listBlock(
 }
 
 function mapBlock(stats: Stats, now: number, host: MapHost): HTMLElement[] {
-  if (!stats.points.length && !stats.countries.some((c) => c.key && c.key !== OTHER_KEY)) return []
+  if (!hasMapData(stats)) return []
   const slot = block('', t('mapTitle'), null)
   void import('@/world-data').then(({ WORLD }) => {
     if (host.disposed() || !slot.isConnected) return

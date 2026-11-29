@@ -19,3 +19,19 @@ export async function readNote(
   const text = await decryptNote(token, code, blob)
   return text === null || text === '' ? { kind: 'unreadable' } : { kind: 'text', text }
 }
+
+export type NoteSave = { kind: 'too-long' } | { kind: 'save'; text: string | null }
+
+export function planNoteSave(value: string): NoteSave {
+  const text = value.trim()
+  if (noteTooLong(text)) return { kind: 'too-long' }
+  return { kind: 'save', text: text === '' ? null : text }
+}
+
+export function noteFromText(text: string | null): NoteState {
+  return text === null ? { kind: 'none' } : { kind: 'text', text }
+}
+
+export function draftOf(note: NoteState): string {
+  return note.kind === 'text' ? note.text : ''
+}
