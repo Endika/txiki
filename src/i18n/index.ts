@@ -22,7 +22,7 @@ export const tables: Record<Locale, Record<MessageKey, string>> = { es, en, eu, 
 let current: Locale = 'es'
 
 export function isLocale(value: unknown): value is Locale {
-  return typeof value === 'string' && (LOCALES as readonly string[]).includes(value)
+  return (LOCALES as readonly unknown[]).includes(value)
 }
 
 export function setLocale(locale: Locale): void {
