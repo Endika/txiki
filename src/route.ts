@@ -17,8 +17,9 @@ export function parseRoute(hash: string): Route {
   if (stats) return { kind: 'stats', code: stats[1]!, token: stats[2]! }
   const go = GO.exec(h)
   if (go) {
-    const raw = go[2] ?? ''
-    return { kind: 'go', code: go[1]!, channel: CHANNEL.test(raw) ? raw.toLowerCase() : null }
+    const raw = go[2]
+    const channel = raw !== undefined && CHANNEL.test(raw) ? raw.toLowerCase() : null
+    return { kind: 'go', code: go[1]!, channel }
   }
   return { kind: 'home' }
 }
