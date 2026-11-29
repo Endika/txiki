@@ -7,12 +7,12 @@ const BLOB = /^[A-Za-z0-9_-]+$/
 function toBase64Url(bytes: Uint8Array): string {
   let bin = ''
   for (const b of bytes) bin += String.fromCharCode(b)
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
 }
 
 function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
   const b64 = text.replace(/-/g, '+').replace(/_/g, '/')
-  const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))
+  const bin = atob(b64)
   return Uint8Array.from(bin, (c) => c.charCodeAt(0))
 }
 
@@ -55,6 +55,7 @@ export async function decryptNote(
   try {
     if (!BLOB.test(blob)) return null
     const bytes = fromBase64Url(blob)
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: defence in depth, a blob without ciphertext fails to decrypt and returns null below
     if (bytes.length <= IV_BYTES) return null
     const key = await deriveKey(token, code)
     const plain = await crypto.subtle.decrypt(
