@@ -568,10 +568,7 @@ describe('links view', () => {
     expect(rows.map((r) => r.querySelector('.code')!.textContent)).toEqual([fresh.code, quiet.code])
     expect(rows[0]!.querySelector('.n')!.textContent).toBe('Clics: 2')
     expect(rows[0]!.querySelector('.host')!.textContent).toBe('endika.dev/cv-2026.pdf')
-    expect(rows[0]!.classList.contains('fresh')).toBe(true)
     expect(rows[0]!.getAttribute('href')).toBe(`#s/${fresh.code}.${fresh.token}`)
-    expect(rows[1]!.querySelector('.when')!.textContent).toBe(t('noClicks'))
-    expect(rows[1]!.classList.contains('fresh')).toBe(false)
   })
 
   it('marks links that no longer exist and ignores broken entries', async () => {

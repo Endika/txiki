@@ -1,15 +1,11 @@
 import { h } from '@/dom'
-import { formatNumber, isRecent, relativeTime } from '@/format'
 import { t } from '@/i18n'
 import { readNote } from '@/note-state'
 import { statsHash } from '@/route'
 import { loadLinks, type SavedLink } from '@/storage'
-import { displayTarget } from '@/url'
+import { CONCURRENCY, hostOf, rowText, runPool, summarize, type Summary } from './links-logic'
 import type { View, ViewDeps } from './types'
 
-const CONCURRENCY = 4
-
-type Summary = { total: number; lastAt: string | null; note: string | null } | 'gone' | 'error'
 type Row = {
   li: HTMLElement
   a: HTMLElement
@@ -29,64 +25,35 @@ export function linksView(container: HTMLElement, deps: ViewDeps): View {
   function paint(link: SavedLink): void {
     const row = rows.get(link.code)
     if (!row) return
-    const summary = summaries.get(link.code)
-    const now = deps.now()
-    let count = '…'
-    let when = ''
-    let fresh = false
-    if (summary === 'gone') {
-      count = ''
-      when = t('linkUnavailable')
-    } else if (summary === 'error') {
-      count = ''
-      when = t('linkLoadError')
-    } else if (summary) {
-      count = formatNumber(summary.total)
-      if (summary.lastAt) {
-        when = relativeTime(summary.lastAt, now)
-        fresh = isRecent(summary.lastAt, now)
-      } else when = t('noClicks')
-    }
-    const note = typeof summary === 'object' ? summary.note : null
-    const host = link.target ? displayTarget(link.target) : ''
-    row.title.textContent = note ?? link.code
-    row.title.classList.toggle('titled', note !== null)
-    row.host.textContent = note === null ? host : host ? `${link.code} · ${host}` : link.code
-    row.a.classList.toggle('fresh', fresh)
-    row.n.replaceChildren(h('span', { class: 'sr' }, `${t('clicksSr')}: `), count)
-    row.when.textContent = when
+    const text = rowText(link, summaries.get(link.code), deps.now())
+    row.title.textContent = text.title
+    row.title.classList.toggle('titled', text.titled)
+    row.host.textContent = text.host
+    row.a.classList.toggle('fresh', text.fresh)
+    row.n.replaceChildren(h('span', { class: 'sr' }, `${t('clicksSr')}: `), text.count)
+    row.when.textContent = text.when
   }
 
-  async function fetchAll(): Promise<void> {
-    const { tz } = deps.client
-    const queue = [...links]
-    const worker = async (): Promise<void> => {
-      for (let link = queue.shift(); link; link = queue.shift()) {
-        try {
-          const stats = await deps.api.stats(link.code, link.token, tz)
-          if (stats) {
-            const note = await readNote(link.token, link.code, stats.note)
-            summaries.set(link.code, {
-              total: stats.total,
-              lastAt: stats.lastAt,
-              note: note.kind === 'text' ? note.text : null,
-            })
-          } else summaries.set(link.code, 'gone')
-        } catch {
-          summaries.set(link.code, 'error')
-        }
-        if (disposed) return
-        paint(link)
-      }
+  async function fetchOne(link: SavedLink): Promise<boolean> {
+    try {
+      const stats = await deps.api.stats(link.code, link.token, deps.client.tz)
+      if (stats) {
+        const note = await readNote(link.token, link.code, stats.note)
+        summaries.set(link.code, summarize(stats, note))
+      } else summaries.set(link.code, 'gone')
+    } catch {
+      summaries.set(link.code, 'error')
     }
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker))
+    if (disposed) return false
+    paint(link)
+    return true
   }
 
   function row(link: SavedLink): HTMLElement {
     const n = h('span', { class: 'n' })
     const when = h('span', { class: 'when' })
     const title = h('span', { class: 'code' }, link.code)
-    const host = h('span', { class: 'host' }, link.target ? displayTarget(link.target) : '')
+    const host = h('span', { class: 'host' }, hostOf(link))
     const a = h('a', { class: 'li', href: statsHash(link.code, link.token) }, title, n, host, when)
     const li = h('li', {}, a)
     rows.set(link.code, { li, a, title, n, host, when })
@@ -126,7 +93,7 @@ export function linksView(container: HTMLElement, deps: ViewDeps): View {
       draw()
       if (!started) {
         started = true
-        void fetchAll()
+        void runPool(links, CONCURRENCY, fetchOne)
       }
     },
     dispose() {
