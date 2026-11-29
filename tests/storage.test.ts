@@ -29,10 +29,22 @@ describe('loadLinks', () => {
     localStorage.setItem('txiki.links', JSON.stringify([good, noToken, null, 7, link('short')]))
     expect(loadLinks(localStorage)).toEqual([good])
   })
-  it('drops entries with a bad token', () => {
-    const short = { ...link('Ab3dE9x'), token: 'B'.repeat(42) }
-    const padded = { ...link('Cd4eF0y'), token: `${'B'.repeat(42)}=` }
-    localStorage.setItem('txiki.links', JSON.stringify([short, padded]))
+  it.each([
+    ['a short token', { token: 'B'.repeat(42) }],
+    ['a padded token', { token: `${'B'.repeat(42)}=` }],
+    ['a token with a prefix', { token: `!${'B'.repeat(43)}` }],
+    ['a token with a suffix', { token: `${'B'.repeat(43)}!` }],
+    ['an array as token', { token: ['B'.repeat(43)] }],
+    ['a long code', { code: 'Ab3dE9xx' }],
+    ['a code with a prefix', { code: '!Ab3dE9x' }],
+    ['a numeric code', { code: 1234567 }],
+    ['an array as code', { code: ['Ab3dE9x'] }],
+    ['a numeric target', { target: 5 }],
+    ['a missing target', { target: undefined }],
+    ['a numeric date', { createdAt: 5 }],
+    ['a missing date', { createdAt: undefined }],
+  ])('drops an entry with %s', (_, over) => {
+    localStorage.setItem('txiki.links', JSON.stringify([{ ...link('Ab3dE9x'), ...over }]))
     expect(loadLinks(localStorage)).toEqual([])
   })
   it('drops unknown fields', () => {
@@ -54,6 +66,14 @@ describe('saveLink', () => {
     expect(saveLink(localStorage, link('Ab3dE9x'))).toBe(true)
     expect(saveLink(localStorage, link('Ab3dE9x'))).toBe(true)
     expect(loadLinks(localStorage)).toHaveLength(1)
+  })
+  it.each([
+    ['not json', '{'],
+    ['an object', '{"a":1}'],
+  ])('starts over when the stored value is %s', (_, stored) => {
+    localStorage.setItem('txiki.links', stored)
+    expect(saveLink(localStorage, link('Ab3dE9x'))).toBe(true)
+    expect(loadLinks(localStorage)).toEqual([link('Ab3dE9x')])
   })
   it('puts the newest first', () => {
     saveLink(localStorage, link('Ab3dE9x'))
