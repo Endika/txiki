@@ -68,6 +68,18 @@ export interface TxikiApi {
   setNote(code: string, token: string, note: string | null): Promise<boolean>
 }
 
+const CODE = /^[0-9A-Za-z]{7}$/
+const TOKEN = /^[A-Za-z0-9_-]{43}$/
+
+export function isCode(value: unknown): value is string {
+  return typeof value === 'string' && CODE.test(value)
+}
+
+export function isToken(value: unknown): value is string {
+  return typeof value === 'string' && TOKEN.test(value)
+}
+
+// Stryker disable StringLiteral: callers only test errors with instanceof, so messages and names are never read
 export class NetworkError extends Error {
   constructor(options?: ErrorOptions) {
     super('Network or server error', options)
@@ -118,3 +130,4 @@ export class InvalidUrlError extends Error {
     this.name = 'InvalidUrlError'
   }
 }
+// Stryker restore StringLiteral

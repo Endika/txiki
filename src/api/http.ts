@@ -3,6 +3,8 @@ import {
   CaptchaError,
   InvalidTargetError,
   InvalidUrlError,
+  isCode,
+  isToken,
   NetworkError,
   RateLimitedError,
   RequestError,
@@ -10,9 +12,10 @@ import {
   type Stats,
   type TxikiApi,
 } from './port'
+import { isHttpUrl } from '../url'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  return value instanceof Object && !Array.isArray(value)
 }
 
 function bad(): never {
@@ -28,7 +31,7 @@ function strOrNull(v: unknown): string | null {
 }
 
 function num(v: unknown): number {
-  return typeof v === 'number' && Number.isFinite(v) ? v : bad()
+  return Number.isFinite(v) ? (v as number) : bad()
 }
 
 function bool(v: unknown): boolean {
@@ -110,9 +113,6 @@ export function parseStats(raw: unknown): Stats {
   }
 }
 
-const CODE = /^[0-9A-Za-z]{7}$/
-const TOKEN = /^[A-Za-z0-9_-]{43}$/
-
 export function createHttpApi(
   url: string,
   anonKey: string,
@@ -176,8 +176,8 @@ export function createHttpApi(
       const res = await fn('txiki-create', { url: target, askLocation, turnstileToken })
       if (res.status === 200) {
         const d = res.data
-        if (isRecord(d) && typeof d.code === 'string' && typeof d.token === 'string') {
-          if (CODE.test(d.code) && TOKEN.test(d.token)) return { code: d.code, token: d.token }
+        if (isRecord(d) && isCode(d.code) && isToken(d.token)) {
+          return { code: d.code, token: d.token }
         }
         throw new NetworkError()
       }
@@ -211,12 +211,7 @@ export function createHttpApi(
       ) {
         throw new NetworkError()
       }
-      try {
-        const protocol = new URL(d.target).protocol
-        if (protocol !== 'http:' && protocol !== 'https:') throw new Error('protocol')
-      } catch (cause) {
-        throw new InvalidTargetError({ cause })
-      }
+      if (!isHttpUrl(d.target)) throw new InvalidTargetError()
       return { target: d.target, askLocation: d.askLocation, locationToken: d.locationToken }
     },
     async addLocation(token, lat, lon) {
