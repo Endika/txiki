@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { dotSize, fitViewBox, groupPoints, project, tier, tierRanges, type World } from '@/map'
+import {
+  canZoomOut,
+  dotSize,
+  fitViewBox,
+  groupPoints,
+  osmHref,
+  percentAt,
+  popoverPlacement,
+  project,
+  sameView,
+  tier,
+  tierRanges,
+  type ViewBox,
+  type World,
+} from '@/map'
 import { setLocale } from '@/i18n'
 import { WORLD } from '@/world-data'
 
@@ -188,5 +202,81 @@ describe('WORLD', () => {
 
   it('has a drawable path for every country', () => {
     for (const c of WORLD.countries) expect(c.d).toMatch(/^(M[^MZ]+Z)+$/)
+  })
+})
+
+describe('osmHref', () => {
+  it('rounds to two decimals in the marker and the zoomed view', () => {
+    expect(osmHref(40.41678, -3.70379)).toBe(
+      'https://www.openstreetmap.org/?mlat=40.42&mlon=-3.70#map=13/40.42/-3.70',
+    )
+  })
+})
+
+describe('views of the map', () => {
+  const fit: ViewBox = [-10, -20, 40, 16]
+  const group = (lat: number, lon: number, count = 1) => ({ lat, lon, count, lastAt: 'x' })
+
+  it('compares boxes value by value', () => {
+    expect(sameView([1, 2, 3, 4], [1, 2, 3, 4])).toBe(true)
+    expect(sameView([1, 2, 3, 4], [1, 2, 3, 5])).toBe(false)
+    expect(sameView([1, 2, 3, 4], [0, 2, 3, 4])).toBe(false)
+  })
+
+  it('offers to zoom out only with points that are fitted tighter than the world', () => {
+    expect(canZoomOut([group(1, 1)], fit, world)).toBe(true)
+    expect(canZoomOut([], fit, world)).toBe(false)
+    expect(canZoomOut([group(1, 1)], world.viewBox, world)).toBe(false)
+  })
+
+  it('places a dot as a percentage of the box', () => {
+    expect(percentAt([-10, -20, 40, 16], 10, 0)).toEqual({ left: '25.000%', top: '62.500%' })
+  })
+})
+
+describe('popoverPlacement', () => {
+  const view: ViewBox = [0, 0, 100, 100]
+  const frame = { width: 200, height: 100 }
+  const at = (lat: number, lon: number, count = 1) => ({ lat, lon, count, lastAt: 'x' })
+
+  it('has no placement before the map has a size', () => {
+    expect(popoverPlacement(view, at(-10, 50), { width: 0, height: 0 }, 40)).toBeNull()
+  })
+
+  it('hangs below a dot in the upper half, clear of the dot', () => {
+    expect(popoverPlacement(view, at(-10, 50), frame, 40)).toEqual({
+      left: 80,
+      side: 'top',
+      offset: 10 + 6 + 4,
+    })
+  })
+
+  it('stands above a dot in the lower half', () => {
+    expect(popoverPlacement(view, at(-80, 50), frame, 40)).toEqual({
+      left: 80,
+      side: 'bottom',
+      offset: 20 + 6 + 4,
+    })
+  })
+
+  it('treats the exact middle as the upper half', () => {
+    expect(popoverPlacement(view, at(-50, 50), frame, 40)?.side).toBe('top')
+  })
+
+  it('keeps a margin from both edges', () => {
+    expect(popoverPlacement(view, at(-10, 0), frame, 40)?.left).toBe(4)
+    expect(popoverPlacement(view, at(-10, 100), frame, 40)?.left).toBe(156)
+  })
+
+  it('measures from the corner of a zoomed box', () => {
+    expect(popoverPlacement([10, 20, 100, 100], at(-30, 60), frame, 40)).toEqual({
+      left: 80,
+      side: 'top',
+      offset: 10 + 6 + 4,
+    })
+  })
+
+  it('leaves more room for bigger dots', () => {
+    expect(popoverPlacement(view, at(-10, 50, 8), frame, 40)?.offset).toBe(10 + 12 + 4)
   })
 })
