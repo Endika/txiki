@@ -1,5 +1,6 @@
 import { h } from '@/dom'
 import { t, type MessageKey } from '@/i18n'
+import { splitAttribution } from './privacy-logic'
 import type { View } from './types'
 
 const SOURCE_URL = 'https://github.com/Endika/txiki'
@@ -30,7 +31,7 @@ function external(href: string, text: string): HTMLElement {
 }
 
 function attribution(): HTMLElement {
-  const [before = '', after = ''] = t('privacyAttr').split('{link}')
+  const [before, after] = splitAttribution(t('privacyAttr'))
   return h('p', { class: 'cap' }, before, external(DBIP_URL, 'DB-IP'), after)
 }
 

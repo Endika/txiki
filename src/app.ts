@@ -1,17 +1,9 @@
 import type { ClickResult, TxikiApi } from '@/api/port'
 import { h, icon } from '@/dom'
-import {
-  LOCALES,
-  LOCALE_NAMES,
-  detectLocale,
-  getLocale,
-  isLocale,
-  setLocale,
-  t,
-  type Locale,
-} from '@/i18n'
+import { LOCALES, LOCALE_NAMES, detectLocale, getLocale, isLocale, setLocale, t } from '@/i18n'
 import { parseRoute, type Route } from '@/route'
 import type { TurnstileCallbacks, TurnstileHandle } from '@/turnstile'
+import { currentNav, readStoredLocale, gateFor, storeLocale, widthOf } from '@/views/app-logic'
 import { createView } from '@/views/create'
 import { goView } from '@/views/go'
 import { linksView } from '@/views/links'
@@ -19,7 +11,6 @@ import { privacyView } from '@/views/privacy'
 import { statsView } from '@/views/stats'
 import type { ClientContext, View, ViewDeps } from '@/views/types'
 
-export const STORAGE_KEY = 'txiki.locale'
 const SOURCE_URL = 'https://github.com/Endika/txiki'
 
 export interface AppDeps {
@@ -38,29 +29,6 @@ export interface AppDeps {
   deviceModel: () => Promise<string | null>
   screenSize: () => { w: number; h: number }
   isFramed: () => boolean
-}
-
-function readStoredLocale(storage: Storage): Locale | null {
-  try {
-    const value = storage.getItem(STORAGE_KEY)
-    return isLocale(value) ? value : null
-  } catch {
-    return null
-  }
-}
-
-function storeLocale(storage: Storage, locale: Locale): void {
-  try {
-    storage.setItem(STORAGE_KEY, locale)
-  } catch {
-    // Storage can be blocked; the choice then lasts only for this visit.
-  }
-}
-
-function widthOf(route: Route): 'narrow' | 'mid' | 'wide' {
-  if (route.kind === 'stats') return 'wide'
-  if (route.kind === 'links') return 'mid'
-  return 'narrow'
 }
 
 export function mountApp(root: HTMLElement, deps: AppDeps): () => void {
@@ -98,20 +66,11 @@ export function mountApp(root: HTMLElement, deps: AppDeps): () => void {
   let howOpen = false
 
   function drawNav(): void {
-    const active = current.kind === 'home' ? 'home' : current.kind === 'links' ? 'links' : ''
-    const stats = current.kind === 'stats'
+    const active = currentNav(current)
     nav.setAttribute('aria-label', t('navLabel'))
     nav.replaceChildren(
-      h(
-        'a',
-        { href: '#/', 'aria-current': active === 'home' ? 'page' : undefined },
-        t('navCreate'),
-      ),
-      h(
-        'a',
-        { href: '#/links', 'aria-current': active === 'links' || stats ? 'page' : undefined },
-        t('navLinks'),
-      ),
+      h('a', { href: '#/', 'aria-current': active.create ? 'page' : undefined }, t('navCreate')),
+      h('a', { href: '#/links', 'aria-current': active.links ? 'page' : undefined }, t('navLinks')),
     )
   }
 
@@ -180,8 +139,8 @@ export function mountApp(root: HTMLElement, deps: AppDeps): () => void {
   }
 
   function viewFor(): View {
-    const framed = deps.isFramed()
-    if (framed) {
+    const gate = gateFor(current, deps.isFramed(), deps.api !== null)
+    if (gate === 'framed') {
       return notice(() => [
         h(
           'div',
@@ -202,8 +161,8 @@ export function mountApp(root: HTMLElement, deps: AppDeps): () => void {
         ),
       ])
     }
-    if (current.kind === 'privacy') return privacyView(main)
-    if (!deps.api) {
+    if (gate === 'privacy') return privacyView(main)
+    if (gate === 'config' || !deps.api) {
       return notice(() => [
         h(
           'div',
