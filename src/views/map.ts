@@ -1,35 +1,34 @@
 import type { Stats } from '@/api/port'
-import { OTHER_KEY } from '@/charts'
 import { h } from '@/dom'
-import { clockTime, countryName, formatNumber } from '@/format'
-import { t, tCount } from '@/i18n'
+import { formatNumber } from '@/format'
+import { t } from '@/i18n'
 import {
-  fitViewBox,
+  canZoomOut,
   dotSize,
+  fitViewBox,
   groupPoints,
-  project,
-  tier,
-  tierRanges,
+  osmHref,
+  percentAt,
+  popoverPlacement,
+  sameView,
   type PointGroup,
   type ViewBox,
   type World,
 } from '@/map'
+import {
+  countryTitle,
+  describeGroup,
+  landClass,
+  legendEntries,
+  mapSummary,
+  maxCount,
+  paintedCountries,
+} from './map-logic'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
-const GAP = 8
 
 export function osmLink(lat: number, lon: number, text: string): HTMLAnchorElement {
-  const la = lat.toFixed(2)
-  const lo = lon.toFixed(2)
-  return h(
-    'a',
-    {
-      href: `https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=13/${la}/${lo}`,
-      target: '_blank',
-      rel: 'noopener noreferrer',
-    },
-    text,
-  )
+  return h('a', { href: osmHref(lat, lon), target: '_blank', rel: 'noopener noreferrer' }, text)
 }
 
 export interface WorldMap {
@@ -37,37 +36,10 @@ export interface WorldMap {
   dispose: () => void
 }
 
-interface Painted {
-  code: string
-  name: string
-  count: number
-}
-
-function paintedCountries(stats: Pick<Stats, 'countries'>, world: World): Painted[] {
-  const known = new Set(world.countries.map((c) => c.code))
-  const out: Painted[] = []
-  for (const c of stats.countries) {
-    if (c.key === null || c.key === OTHER_KEY || !known.has(c.key)) continue
-    out.push({ code: c.key, name: countryName(c.key) ?? c.key, count: c.count })
-  }
-  return out
-}
-
-function summary(countries: number, places: number): string {
-  const parts: string[] = []
-  if (countries > 0) parts.push(tCount('mapInCountries', countries))
-  if (places > 0) parts.push(tCount('mapInPlaces', places))
-  return `${t('mapSummaryLead')} ${parts.join(` ${t('mapAnd')} `)}`
-}
-
 function svgEl(tag: string, attrs: Record<string, string>): SVGElement {
   const el = document.createElementNS(SVG_NS, tag)
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value)
   return el
-}
-
-function sameView(a: ViewBox, b: ViewBox): boolean {
-  return a.every((v, i) => v === b[i])
 }
 
 export function worldMap(
@@ -79,7 +51,7 @@ export function worldMap(
   const groups = groupPoints(stats.points)
   if (painted.length === 0 && groups.length === 0) return null
 
-  const max = Math.max(0, ...painted.map((c) => c.count))
+  const max = maxCount(painted)
   const byCode = new Map(painted.map((c) => [c.code, c]))
   const fit = fitViewBox(groups, world)
   let view: ViewBox = fit
@@ -87,15 +59,15 @@ export function worldMap(
   const svg = svgEl('svg', {
     class: 'map-svg',
     role: 'img',
-    'aria-label': summary(painted.length, groups.length),
+    'aria-label': mapSummary(painted.length, groups.length),
     viewBox: view.join(' '),
   })
   for (const c of world.countries) {
     const hit = byCode.get(c.code)
-    const path = svgEl('path', { d: c.d, class: `land t${hit ? tier(hit.count, max) : 0}` })
+    const path = svgEl('path', { d: c.d, class: landClass(hit, max) })
     if (hit) {
       const title = svgEl('title', {})
-      title.textContent = `${hit.name}: ${formatNumber(hit.count)}`
+      title.textContent = countryTitle(hit)
       path.append(title)
     }
     svg.append(path)
@@ -110,41 +82,25 @@ export function worldMap(
   let openGroup: PointGroup | null = null
 
   function place(): void {
-    const [vx, vy, vw, vh] = view
     for (const [g, btn] of buttons) {
-      const { x, y } = project(g.lat, g.lon)
-      btn.style.left = `${(((x - vx) / vw) * 100).toFixed(3)}%`
-      btn.style.top = `${(((y - vy) / vh) * 100).toFixed(3)}%`
+      const { left, top } = percentAt(view, g.lat, g.lon)
+      btn.style.left = left
+      btn.style.top = top
     }
     svg.setAttribute('viewBox', view.join(' '))
   }
 
-  function describe(g: PointGroup): string {
-    const time = clockTime(g.lastAt, now)
-    return g.count > 1
-      ? t('mapPointMany', { n: formatNumber(g.count), time })
-      : t('mapPointOne', { time })
-  }
-
   function position(g: PointGroup): void {
-    const W = wrap.clientWidth
-    const H = wrap.clientHeight
-    if (W === 0) return
-    const [vx, vy, vw, vh] = view
-    const { x, y } = project(g.lat, g.lon)
-    const cx = ((x - vx) / vw) * W
-    const cy = ((y - vy) / vh) * H
-    const edge = GAP / 2
-    const left = Math.min(cx - pop.offsetWidth / 2, W - pop.offsetWidth - edge)
-    pop.style.left = `${Math.max(left, edge)}px`
-    const clearance = dotSize(g.count) / 2 + edge
-    if (cy > H / 2) {
-      pop.style.top = 'auto'
-      pop.style.bottom = `${H - cy + clearance}px`
-    } else {
-      pop.style.bottom = 'auto'
-      pop.style.top = `${cy + clearance}px`
-    }
+    const placement = popoverPlacement(
+      view,
+      g,
+      { width: wrap.clientWidth, height: wrap.clientHeight },
+      pop.offsetWidth,
+    )
+    if (!placement) return
+    pop.style.left = `${placement.left}px`
+    pop.style.top = placement.side === 'top' ? `${placement.offset}px` : 'auto'
+    pop.style.bottom = placement.side === 'bottom' ? `${placement.offset}px` : 'auto'
   }
 
   function onKey(event: KeyboardEvent): void {
@@ -173,7 +129,7 @@ export function worldMap(
     openGroup = g
     buttons.get(g)?.setAttribute('aria-expanded', 'true')
     const link = osmLink(g.lat, g.lon, t('mapOpenOsm'))
-    pop.replaceChildren(h('p', {}, h('time', { datetime: g.lastAt }, describe(g))), link)
+    pop.replaceChildren(h('p', {}, h('time', { datetime: g.lastAt }, describeGroup(g, now))), link)
     pop.hidden = false
     position(g)
     document.addEventListener('keydown', onKey)
@@ -188,7 +144,7 @@ export function worldMap(
       {
         type: 'button',
         class: 'map-pt',
-        'aria-label': describe(g),
+        'aria-label': describeGroup(g, now),
         'aria-expanded': 'false',
         onclick: () => (openGroup === g ? close(true) : open(g)),
       },
@@ -201,17 +157,17 @@ export function worldMap(
   }
   place()
 
-  const legendItems = [
-    painted.length > 0 ? h('li', { class: 'lt' }, t('mapLegendTitle')) : null,
-    painted.length > 0 ? h('li', {}, h('i', { class: 'sw t0' }), t('mapLegendNone')) : null,
-    ...(painted.length > 0
-      ? tierRanges(max).map((r) => h('li', {}, h('i', { class: `sw t${r.tier}` }), r.label))
-      : []),
-    groups.length > 0 ? h('li', {}, h('i', { class: 'sw pt' }), t('mapLegendPoint')) : null,
-  ]
+  const legendItems = legendEntries(painted, groups.length > 0).map((entry) =>
+    h(
+      'li',
+      { class: entry.title ? 'lt' : undefined },
+      entry.swatch ? h('i', { class: `sw ${entry.swatch}` }) : null,
+      entry.text,
+    ),
+  )
 
   let toggle: HTMLButtonElement | null = null
-  if (groups.length > 0 && !sameView(fit, world.viewBox)) {
+  if (canZoomOut(groups, fit, world)) {
     toggle = h('button', { type: 'button', class: 'link-btn' }, t('mapShowWorld'))
     const button = toggle
     button.addEventListener('click', () => {

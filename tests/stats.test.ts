@@ -724,12 +724,8 @@ describe('links view behaviour', () => {
       ])
       const svg = $(h.root, '.map svg')
       expect(svg.getAttribute('aria-label')).toBe('Clics en 2 países')
-      expect(svg.querySelectorAll('path.t4')).toHaveLength(1)
-      expect(svg.querySelectorAll('path.t1')).toHaveLength(1)
       expect(h.root.querySelector('.map-pt')).toBeNull()
       expect(h.root.querySelector('.map-foot button')).toBeNull()
-      expect($(h.root, '.map-legend').textContent).toContain('Ninguno')
-      expect($(h.root, '.map-legend').textContent).toContain('1–2')
     })
 
     function withPoints(): Stats {

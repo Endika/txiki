@@ -89,3 +89,52 @@ export function tierRanges(max: number): { tier: number; label: string }[] {
 export function dotSize(count: number): number {
   return Math.min(MAX_DOT, Math.round(MIN_DOT + 4 * Math.log2(count)))
 }
+
+const POPOVER_EDGE = 4
+
+export function osmHref(lat: number, lon: number): string {
+  const la = lat.toFixed(2)
+  const lo = lon.toFixed(2)
+  return `https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=13/${la}/${lo}`
+}
+
+export function sameView(a: ViewBox, b: ViewBox): boolean {
+  return a.every((v, i) => v === b[i])
+}
+
+export function canZoomOut(groups: PointGroup[], fit: ViewBox, world: World): boolean {
+  return groups.length > 0 && !sameView(fit, world.viewBox)
+}
+
+export function percentAt(view: ViewBox, lat: number, lon: number): { left: string; top: string } {
+  const [vx, vy, vw, vh] = view
+  const { x, y } = project(lat, lon)
+  return {
+    left: `${(((x - vx) / vw) * 100).toFixed(3)}%`,
+    top: `${(((y - vy) / vh) * 100).toFixed(3)}%`,
+  }
+}
+
+export interface Popover {
+  left: number
+  side: 'top' | 'bottom'
+  offset: number
+}
+
+export function popoverPlacement(
+  view: ViewBox,
+  group: PointGroup,
+  frame: { width: number; height: number },
+  popWidth: number,
+): Popover | null {
+  if (frame.width === 0) return null
+  const [vx, vy, vw, vh] = view
+  const { x, y } = project(group.lat, group.lon)
+  const cx = ((x - vx) / vw) * frame.width
+  const cy = ((y - vy) / vh) * frame.height
+  const left = Math.min(cx - popWidth / 2, frame.width - popWidth - POPOVER_EDGE)
+  const clearance = dotSize(group.count) / 2 + POPOVER_EDGE
+  return cy > frame.height / 2
+    ? { left: Math.max(left, POPOVER_EDGE), side: 'bottom', offset: frame.height - cy + clearance }
+    : { left: Math.max(left, POPOVER_EDGE), side: 'top', offset: cy + clearance }
+}
