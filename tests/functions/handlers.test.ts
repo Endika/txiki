@@ -77,10 +77,10 @@ describe('handleCreate', () => {
     expect(calls[0]?.args.p_target).toBe('https://example.com/')
   })
 
-  it('pins whitespace trimming', async () => {
+  it('accepts plain http urls', async () => {
     const { deps, calls } = makeDeps()
-    await handleCreate(post({ ...createBody, url: '  https://x.com  ' }), deps)
-    expect(calls[0]?.args.p_target).toBe('https://x.com/')
+    await handleCreate(post({ ...createBody, url: 'http://x.com' }), deps)
+    expect(calls[0]?.args.p_target).toBe('http://x.com/')
   })
 
   it('rejects urls with credentials', async () => {
@@ -98,6 +98,7 @@ describe('handleCreate', () => {
     ['non-string code', [{ code: 5, token: 't' }]],
     ['non-array', { code: 'abc1234', token: 't' }],
     ['empty array', []],
+    ['non-object row', [5]],
   ])('returns 500 for a bad rpc response: %s', async (_n, data) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { deps } = makeDeps({ rpc: async () => data })
@@ -123,6 +124,7 @@ describe('handleCreate', () => {
       [{ ...createBody, askLocation: 'yes' }, false],
       [{ ...createBody, turnstileToken: undefined }, false],
       [null, false],
+      [undefined, true],
     ] as const) {
       const { deps, calls } = makeDeps()
       const res = await handleCreate(post(body, {}, raw), deps)
@@ -171,6 +173,43 @@ describe('handleCreate', () => {
     const res = await handleCreate(post(createBody), deps)
     expect(res.status).toBe(status)
     expect(await res.json()).toEqual({ error })
+  })
+
+  it('logs only the name of the failing rpc', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await handleCreate(post(createBody), makeDeps(rpcFails('boom')).deps)
+    await handleClick(post({ code: 'abc1234' }), makeDeps(rpcFails('boom')).deps)
+    expect(error.mock.calls).toEqual([['rpc create_link failed'], ['rpc record_click failed']])
+  })
+
+  it('accepts a body of exactly 8 KB, declared or not', async () => {
+    const padded = JSON.stringify(createBody).padEnd(8 * 1024)
+    for (const headers of [{} as Record<string, string>, { 'content-length': String(8 * 1024) }]) {
+      const { deps } = makeDeps()
+      const res = await handleCreate(post(padded, headers, true), deps)
+      expect(res.status).toBe(200)
+    }
+  })
+
+  it('decodes multi-byte characters split across chunks', async () => {
+    const verifyTurnstile = vi.fn(async () => true)
+    const bytes = new TextEncoder().encode(JSON.stringify({ ...createBody, turnstileToken: 'é' }))
+    const cut = bytes.indexOf(0xc3) + 1
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, cut))
+        controller.enqueue(bytes.slice(cut))
+        controller.close()
+      },
+    })
+    const req = new Request('https://f.example/fn', {
+      method: 'POST',
+      headers: { 'cf-connecting-ip': IPV4 },
+      body: stream,
+      duplex: 'half',
+    } as RequestInit)
+    await handleCreate(req, makeDeps({ verifyTurnstile }).deps)
+    expect(verifyTurnstile).toHaveBeenCalledWith('é', IPV4)
   })
 
   it('rejects a declared content-length over 8 KB without reading', async () => {
@@ -227,6 +266,7 @@ describe('handleCreate', () => {
     const { deps } = makeDeps()
     const res = await handleCreate(new Request('https://f.example/fn', { method: 'GET' }), deps)
     expect(res.status).toBe(405)
+    expect(await res.json()).toEqual({ error: 'method_not_allowed' })
     expect(res.headers.get('Allow')).toBe('POST, OPTIONS')
   })
 })
@@ -300,6 +340,14 @@ describe('handleClick', () => {
     expect(calls[0]?.args.p_bot).toBe(false)
   })
 
+  it('keeps models within the length bounds', async () => {
+    for (const model of ['X', 'a'.repeat(40)]) {
+      const { deps, calls } = makeDeps()
+      await handleClick(post({ code: 'abc1234', model }), deps)
+      expect(calls[0]?.args.p_model).toBe(model)
+    }
+  })
+
   it('passes model, screen class and channel when valid', async () => {
     const { deps, calls } = makeDeps()
     const res = await handleClick(
@@ -319,7 +367,7 @@ describe('handleClick', () => {
     })
   })
 
-  it.each([5, '', '   ', 'a'.repeat(41), 'x<script>', 'Pixel\u00e9', null, {}])(
+  it.each([5, '', '   ', 'a'.repeat(41), 'x<script>', '<b>Pixel', 'Pixel\u00e9', null, {}])(
     'treats model %j as absent',
     async (model) => {
       const { deps, calls } = makeDeps()
@@ -379,11 +427,13 @@ describe('handleClick', () => {
     expect(country).toHaveBeenCalledWith(null)
   })
 
-  it('returns 404 when the rpc finds nothing', async () => {
-    const { deps } = makeDeps({ rpc: async () => [] })
-    const res = await handleClick(post({ code: 'abc1234' }), deps)
-    expect(res.status).toBe(404)
-    expect(await res.json()).toEqual({ error: 'not_found' })
+  it('returns 404 when the rpc finds no usable row', async () => {
+    for (const rows of [[], [null], ['row'], [7]]) {
+      const { deps } = makeDeps({ rpc: async () => rows })
+      const res = await handleClick(post({ code: 'abc1234' }), deps)
+      expect(res.status, JSON.stringify(rows)).toBe(404)
+      expect(await res.json()).toEqual({ error: 'not_found' })
+    }
   })
 
   it('returns a null locationToken as-is', async () => {
@@ -399,10 +449,11 @@ describe('handleClick', () => {
   })
 
   it('returns 404 without the rpc for malformed codes', async () => {
-    for (const code of ['../../x', 'abc123', 'abc12345', 'abc 123', 7, undefined]) {
+    for (const code of ['../../x', 'abc123', 'abc12345', 'abc 123', 7, 1234567, undefined]) {
       const { deps, calls } = makeDeps()
       const res = await handleClick(post({ code }), deps)
       expect(res.status).toBe(404)
+      expect(await res.json()).toEqual({ error: 'not_found' })
       expect(calls).toHaveLength(0)
     }
   })
@@ -415,18 +466,29 @@ describe('handleClick', () => {
     expect(await res.json()).toEqual({ error: 'server' })
   })
 
-  it('returns 400 on bad json', async () => {
-    const { deps } = makeDeps()
-    const res = await handleClick(post('{', {}, true), deps)
-    expect(res.status).toBe(400)
+  it('returns 400 for bodies that are not a json object', async () => {
+    for (const raw of ['{', '5', '"abc1234"', 'null', 'true', '["abc1234"]']) {
+      const { deps, calls } = makeDeps()
+      const res = await handleClick(post(raw, {}, true), deps)
+      expect(res.status, raw).toBe(400)
+      expect(await res.json()).toEqual({ error: 'invalid_request' })
+      expect(calls).toHaveLength(0)
+    }
   })
 
-  it('returns 500 with no details when the rpc throws', async () => {
+  it('returns 500 with no details whatever the rpc throws', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { deps } = makeDeps(rpcFails('secret db detail'))
-    const res = await handleClick(post({ code: 'abc1234' }), deps)
-    expect(res.status).toBe(500)
-    expect(await res.json()).toEqual({ error: 'server' })
+    for (const message of [
+      'secret db detail',
+      RPC_ERRORS.invalidTarget,
+      RPC_ERRORS.rateLimited,
+      RPC_ERRORS.capacityReached,
+    ]) {
+      const { deps } = makeDeps(rpcFails(message))
+      const res = await handleClick(post({ code: 'abc1234' }), deps)
+      expect(res.status, message).toBe(500)
+      expect(await res.json()).toEqual({ error: 'server' })
+    }
   })
 
   it('rejects bodies over 8 KB', async () => {
