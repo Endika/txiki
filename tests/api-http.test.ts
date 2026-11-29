@@ -7,6 +7,7 @@ import {
   NetworkError,
   RateLimitedError,
   RequestError,
+  type TxikiApi,
 } from '@/api/port'
 import { createHttpApi, parseStats } from '@/api/http'
 import { createFakeApi } from './fake-api'
@@ -96,6 +97,7 @@ describe('create', () => {
     expect(init?.referrerPolicy).toBe('no-referrer')
     expect(init?.cache).toBe('no-store')
     expect(init?.credentials).toBe('omit')
+    expect(init?.method).toBe('POST')
   })
 
   it.each([
@@ -113,6 +115,9 @@ describe('create', () => {
 
   it.each([
     [400, { error: 'invalid_request' }],
+    [400, { error: 'captcha' }],
+    [403, { error: 'invalid_url' }],
+    [403, { error: 'other' }],
     [413, { error: 'too_large' }],
   ])('maps %i to RequestError', async (status, body) => {
     const { api } = setup(reply(status, body))
@@ -121,15 +126,40 @@ describe('create', () => {
     expect((err as RequestError).status).toBe(status)
   })
 
-  it('maps a network failure', async () => {
-    const { api } = setup(() => Promise.reject(new TypeError('offline')))
+  it('maps a network failure and keeps its cause', async () => {
+    const offline = new TypeError('offline')
+    const { api } = setup(() => Promise.reject(offline))
+    const err = await api.create('https://example.com', false, 'cf').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetworkError)
+    expect((err as NetworkError).cause).toBe(offline)
+  })
+
+  it.each([
+    null,
+    [],
+    { code: CODE },
+    { token: TOKEN },
+    { code: 7, token: TOKEN },
+    { code: 1234567, token: TOKEN },
+    { code: [CODE], token: TOKEN },
+    { code: CODE, token: [TOKEN] },
+    { code: CODE, token: 7 },
+    { code: 'x', token: 'y' },
+    { code: CODE, token: 'y' },
+    { code: 'x', token: TOKEN },
+    { code: `${CODE}x`, token: TOKEN },
+    { code: `x${CODE}`, token: TOKEN },
+    { code: CODE, token: `${TOKEN}C` },
+    { code: CODE, token: `C${TOKEN}` },
+  ])('rejects the malformed success body %j', async (body) => {
+    const { api } = setup(reply(200, body))
     await expect(api.create('https://example.com', false, 'cf')).rejects.toBeInstanceOf(
       NetworkError,
     )
   })
 
-  it('rejects a malformed success body', async () => {
-    const { api } = setup(reply(200, { code: 'x', token: 'y' }))
+  it('rejects a success body that is not JSON', async () => {
+    const { api } = setup(new Response('<html>', { status: 200 }))
     await expect(api.create('https://example.com', false, 'cf')).rejects.toBeInstanceOf(
       NetworkError,
     )
@@ -174,39 +204,61 @@ describe('click', () => {
     expect(bodies[1]).toEqual({ code: CODE, ...base })
   })
 
-  it('returns null on 404', async () => {
-    const { api } = setup(reply(404, { error: 'not_found' }))
+  it.each([
+    ['a JSON body', reply(404, { error: 'not_found' })],
+    ['an empty body', new Response(null, { status: 404 })],
+  ])('returns null on 404 with %s', async (_, response) => {
+    const { api } = setup(response)
     await expect(
       api.click(CODE, { lang: '', tz: '', referrer: '', bot: false }),
     ).resolves.toBeNull()
   })
 
-  it('maps 5xx and network failures to NetworkError', async () => {
+  it.each([500, 503])('maps %i to NetworkError', async (status) => {
     const ctx = { lang: '', tz: '', referrer: '', bot: false }
     await expect(
-      setup(reply(500, { error: 'server' })).api.click(CODE, ctx),
+      setup(reply(status, { error: 'server' })).api.click(CODE, ctx),
     ).rejects.toBeInstanceOf(NetworkError)
+  })
+
+  it('maps a network failure to NetworkError', async () => {
+    const ctx = { lang: '', tz: '', referrer: '', bot: false }
     await expect(
       setup(() => Promise.reject(new TypeError('x'))).api.click(CODE, ctx),
     ).rejects.toBeInstanceOf(NetworkError)
   })
 
-  it('rejects a malformed or non-http target', async () => {
+  it.each([
+    null,
+    [],
+    { askLocation: false, locationToken: null },
+    { target: 5, askLocation: false, locationToken: null },
+    { target: 'https://e.com/', locationToken: null },
+    { target: 'https://e.com/', askLocation: 'yes', locationToken: null },
+    { target: 'https://e.com/', askLocation: false },
+    { target: 'https://e.com/', askLocation: false, locationToken: 5 },
+  ])('rejects the malformed click body %j', async (body) => {
     const ctx = { lang: '', tz: '', referrer: '', bot: false }
-    for (const body of [
-      { target: 'https://e.com/', askLocation: 'yes', locationToken: null },
-      { target: 'javascript:alert(1)', askLocation: false, locationToken: null },
-      { target: 'not a url', askLocation: false, locationToken: null },
-    ]) {
-      await expect(setup(reply(200, body)).api.click(CODE, ctx)).rejects.toBeInstanceOf(
-        NetworkError,
-      )
-    }
-    for (const target of ['javascript:alert(1)', 'not a url']) {
-      await expect(
-        setup(reply(200, { target, askLocation: false, locationToken: null })).api.click(CODE, ctx),
-      ).rejects.toBeInstanceOf(InvalidTargetError)
-    }
+    const err = await setup(reply(200, body))
+      .api.click(CODE, ctx)
+      .catch((e: unknown) => e)
+    expect((err as Error).constructor).toBe(NetworkError)
+  })
+
+  it.each(['javascript:alert(1)', 'not a url'])('rejects the target %s', async (target) => {
+    const ctx = { lang: '', tz: '', referrer: '', bot: false }
+    const { api } = setup(reply(200, { target, askLocation: false, locationToken: null }))
+    const err = await api.click(CODE, ctx).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(InvalidTargetError)
+    expect(err).toBeInstanceOf(NetworkError)
+  })
+
+  it('accepts a plain http target', async () => {
+    const ctx = { lang: '', tz: '', referrer: '', bot: false }
+    const { api } = setup(
+      reply(200, { target: 'http://example.com/', askLocation: false, locationToken: null }),
+    )
+    await expect(api.click(CODE, ctx)).resolves.toMatchObject({ target: 'http://example.com/' })
   })
 
   it('maps 413 to RequestError', async () => {
@@ -261,6 +313,8 @@ describe('rpc calls', () => {
     expect(headers.get('authorization')).toBe(`Bearer ${KEY}`)
     expect(headers.get('content-profile')).toBe('txiki')
     expect(headers.get('accept-profile')).toBe('txiki')
+    expect(headers.get('content-type')).toBe('application/json')
+    expect(init?.method).toBe('POST')
     expect(JSON.parse(init?.body as string)).toEqual({ p_code: CODE, p_token: TOKEN })
     expect(init?.referrerPolicy).toBe('no-referrer')
   })
@@ -268,6 +322,7 @@ describe('rpc calls', () => {
   it('addLocation posts the coordinates', async () => {
     const { api, fetchFn } = setup(reply(200, false))
     await expect(api.addLocation(TOKEN, 1.5, -2.5)).resolves.toBe(false)
+    expect(fetchFn.mock.calls[0]![0]).toBe(`${URL_}/rest/v1/rpc/add_location`)
     expect(JSON.parse(fetchFn.mock.calls[0]![1]?.body as string)).toEqual({
       p_token: TOKEN,
       p_lat: 1.5,
@@ -277,16 +332,38 @@ describe('rpc calls', () => {
 
   it('stats returns null for null and parses data', async () => {
     await expect(setup(reply(200, null)).api.stats(CODE, TOKEN, 'UTC')).resolves.toBeNull()
-    const stats = await setup(reply(200, rawStats())).api.stats(CODE, TOKEN, 'UTC')
+    const { api, fetchFn } = setup(reply(200, rawStats()))
+    const stats = await api.stats(CODE, TOKEN, 'Europe/Madrid')
     expect(stats?.total).toBe(3)
+    expect(fetchFn.mock.calls[0]![0]).toBe(`${URL_}/rest/v1/rpc/link_stats`)
+    expect(JSON.parse(fetchFn.mock.calls[0]![1]?.body as string)).toEqual({
+      p_code: CODE,
+      p_token: TOKEN,
+      p_tz: 'Europe/Madrid',
+    })
+  })
+
+  it.each([
+    ['addLocation', (api: TxikiApi) => api.addLocation(TOKEN, 1, 2)],
+    ['remove', (api: TxikiApi) => api.remove(CODE, TOKEN)],
+  ])('%s rejects a non-boolean answer', async (_, call) => {
+    await expect(call(setup(reply(200, 'x')).api)).rejects.toBeInstanceOf(NetworkError)
+  })
+
+  it('stats maps a success body that is not JSON to NetworkError', async () => {
+    await expect(
+      setup(new Response('<html>', { status: 200 })).api.stats(CODE, TOKEN, 'UTC'),
+    ).rejects.toBeInstanceOf(NetworkError)
   })
 
   it('stats maps a malformed body to NetworkError', async () => {
     const raw = rawStats()
     raw.by_hour.pop()
-    await expect(setup(reply(200, raw)).api.stats(CODE, TOKEN, 'UTC')).rejects.toBeInstanceOf(
-      NetworkError,
-    )
+    const err = await setup(reply(200, raw))
+      .api.stats(CODE, TOKEN, 'UTC')
+      .catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(NetworkError)
+    expect((err as NetworkError).cause).toBeInstanceOf(Error)
   })
 
   it('maps 503 to NetworkError', async () => {
@@ -390,9 +467,18 @@ describe('parseStats', () => {
     'x',
     [],
     { ...rawStats(), total: '3' },
+    { ...rawStats(), total: NaN },
+    { ...rawStats(), uniques: Infinity },
+    { ...rawStats(), ask_location: 'yes' },
+    { ...rawStats(), disabled: 0 },
     { ...rawStats(), countries: [{ count: 1 }] },
   ])('throws on %j', (raw) => {
-    expect(() => parseStats(raw)).toThrow()
+    expect(() => parseStats(raw)).toThrow('invalid stats')
+  })
+
+  it('keeps the booleans', () => {
+    const s = parseStats({ ...rawStats(), ask_location: false, disabled: true })
+    expect([s.askLocation, s.disabled]).toEqual([false, true])
   })
 })
 
