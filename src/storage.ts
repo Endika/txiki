@@ -1,28 +1,34 @@
+import { isCode, isToken } from '@/api/port'
+
 export type SavedLink = { code: string; token: string; target: string; createdAt: string }
 
 const KEY = 'txiki.links'
 
 function isSavedLink(value: unknown): value is SavedLink {
-  if (typeof value !== 'object' || value === null) return false
+  if (!(value instanceof Object)) return false
   const v = value as Record<string, unknown>
   return (
-    typeof v.code === 'string' &&
-    /^[0-9A-Za-z]{7}$/.test(v.code) &&
-    typeof v.token === 'string' &&
-    /^[A-Za-z0-9_-]{43}$/.test(v.token) &&
+    isCode(v.code) &&
+    isToken(v.token) &&
     typeof v.target === 'string' &&
     typeof v.createdAt === 'string'
   )
 }
 
-function parse(raw: string | null): SavedLink[] {
-  if (raw === null) return []
-  let data: unknown
+// Stryker disable BlockStatement: a failed parse yielding undefined instead of null ends in the same empty list
+function parseJson(raw: string): unknown {
   try {
-    data = JSON.parse(raw)
+    return JSON.parse(raw)
   } catch {
-    return []
+    return null
   }
+}
+// Stryker restore BlockStatement
+
+function parse(raw: string | null): SavedLink[] {
+  // Stryker disable next-line ConditionalExpression: JSON.parse(null) is null, which the array check below turns into the same empty list
+  if (raw === null) return []
+  const data = parseJson(raw)
   if (!Array.isArray(data)) return []
   return data.filter(isSavedLink).map((l) => ({
     code: l.code,
