@@ -65,13 +65,13 @@ export function renderTurnstile(
 ): TurnstileHandle {
   let widget: { api: TurnstileApi; id: string } | null = null
   let removed = false
-  let attempt = 0
+  let latest: symbol
 
   function start(): void {
-    const mine = ++attempt
+    const mine = (latest = Symbol())
     load().then(
       (api) => {
-        if (removed || mine !== attempt) return
+        if (removed || mine !== latest) return
         const id = api.render(el, {
           sitekey: siteKey,
           theme: 'auto',
@@ -89,7 +89,7 @@ export function renderTurnstile(
         widget = { api, id }
       },
       () => {
-        if (!removed && mine === attempt) callbacks.onError()
+        if (!removed && mine === latest) callbacks.onError()
       },
     )
   }
