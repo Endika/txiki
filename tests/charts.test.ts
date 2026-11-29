@@ -121,6 +121,7 @@ describe('hourColumns', () => {
     expect(svg.querySelectorAll('rect.on')).toHaveLength(2)
     expect(svg.getAttribute('class')).toBe('cols hours')
     expect(svg.getAttribute('viewBox')).toBe('0 0 240 100')
+    expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg')
     expect(svg.getAttribute('preserveAspectRatio')).toBe('none')
   })
 
