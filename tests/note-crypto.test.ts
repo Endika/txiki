@@ -1,19 +1,54 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NOTE_MAX, decryptNote, encryptNote } from '@/note-crypto'
 
 const CODE = 'Ab3dE9x'
 const TOKEN = 'C'.repeat(43)
 const OTHER_TOKEN = 'D'.repeat(43)
 
+// Produced with the derivation as shipped (HKDF-SHA-256, salt, AES-GCM with the code as AAD)
+// and a fixed IV. If one of these stops decrypting, existing notes become unreadable.
+const KNOWN = {
+  text: 'AQEBAQEBAQEBAQEB730SPvPMNSCrIEtHhJVCG5mWrG8GTXrGQR6YGxTTTQ',
+  empty: 'AgICAgICAgICAgICl2125AXlskMSMl2-MTmd9Q',
+  invalidUtf8: 'AwMDAwMDAwMDAwMDd2Rw1sKrI2qpHvk19_xw3siBTw',
+}
+
+afterEach(() => vi.restoreAllMocks())
+
 describe('note crypto', () => {
+  it('decrypts the known-answer blob', async () => {
+    await expect(decryptNote(TOKEN, CODE, KNOWN.text)).resolves.toBe('CV · Empresa X')
+  })
+
+  it.each([
+    ['leading whitespace', ` ${KNOWN.text}`, null],
+    ['trailing whitespace', `${KNOWN.text}\n`, null],
+    ['bytes that are not valid UTF-8', KNOWN.invalidUtf8, null],
+    ['an empty plaintext', KNOWN.empty, ''],
+  ])('decrypts %s to %j', async (_, blob, expected) => {
+    await expect(decryptNote(TOKEN, CODE, blob)).resolves.toBe(expected)
+  })
+
+  it('never lets the derived keys be extracted', async () => {
+    const importKey = vi.spyOn(crypto.subtle, 'importKey')
+    const deriveKey = vi.spyOn(crypto.subtle, 'deriveKey')
+    await decryptNote(TOKEN, CODE, KNOWN.text)
+    expect(importKey.mock.calls[0]?.[3]).toBe(false)
+    expect(deriveKey.mock.calls[0]?.[3]).toBe(false)
+  })
+
   it('round-trips plain text, emoji and the maximum length', async () => {
     for (const text of [
+      'a',
+      'ab',
+      'abc',
       'CV · Empresa X',
       'hola 👩‍💻🎉',
       'x'.repeat(NOTE_MAX),
       '😀'.repeat(NOTE_MAX),
     ]) {
       const blob = await encryptNote(TOKEN, CODE, text)
+      expect(blob).toMatch(/^[A-Za-z0-9_-]+$/)
       await expect(decryptNote(TOKEN, CODE, blob)).resolves.toBe(text)
     }
   })
