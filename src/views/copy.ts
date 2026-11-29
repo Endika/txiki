@@ -1,5 +1,6 @@
 import { copyText, h, icon } from '@/dom'
 import { t, type MessageKey } from '@/i18n'
+import { COPIED_MS, copyFeedback } from './copy-logic'
 
 export function copyButton(
   text: string,
@@ -12,16 +13,16 @@ export function copyButton(
   const button = h('button', { type: 'button', class: 'mini' }, icon(glyph), label)
   let timer: ReturnType<typeof setTimeout> | undefined
   button.addEventListener('click', async () => {
-    const ok = await copyText(text, fallbackTarget)
+    const feedback = copyFeedback(await copyText(text, fallbackTarget), key, glyph)
     clearTimeout(timer)
-    label.textContent = ok ? t('copied') : t(key)
-    button.replaceChildren(icon(ok ? 'check' : glyph), label)
-    if (note) note.textContent = ok ? '' : t('copyFailed')
-    if (ok) {
+    label.textContent = feedback.label
+    button.replaceChildren(icon(feedback.glyph), label)
+    if (note) note.textContent = feedback.failure
+    if (feedback.revert) {
       timer = setTimeout(() => {
         label.textContent = t(key)
         button.replaceChildren(icon(glyph), label)
-      }, 2000)
+      }, COPIED_MS)
     }
   })
   return button
