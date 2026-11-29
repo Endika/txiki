@@ -5,6 +5,7 @@ export const ALLOWED_ORIGINS = new Set([
 ])
 
 export function clientIp(headers: Headers): string | null {
+  // Stryker disable next-line OptionalChaining: split always returns at least one element
   return headers.get('cf-connecting-ip')?.split(',')[0]?.trim() || null
 }
 
@@ -21,6 +22,7 @@ export function referrerHost(referrer: unknown): string | null {
 
 export function corsHeaders(origin: string | null): Record<string, string> {
   const headers: Record<string, string> = { Vary: 'Origin' }
+  // Stryker disable next-line ConditionalExpression: ALLOWED_ORIGINS never contains null; the check only narrows the type
   if (origin !== null && ALLOWED_ORIGINS.has(origin)) {
     headers['Access-Control-Allow-Origin'] = origin
     headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'

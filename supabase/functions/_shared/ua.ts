@@ -36,10 +36,12 @@ const BOT_UA =
   /HeadlessChrome|(?<!cu)bot\b|crawler|spider|Lighthouse|PhantomJS|facebookexternalhit|^WhatsApp\/|TelegramBot|Slackbot|Discordbot|Twitterbot|LinkedInBot|SkypeUriPreview|Google-InspectionTool|GoogleOther/i
 
 export function isBot(ua: string | null, webdriver: boolean): boolean {
+  // Stryker disable next-line StringLiteral: no bot pattern matches any non-empty placeholder either
   return webdriver || BOT_UA.test(ua ?? '')
 }
 
 export function parseUserAgent(ua: string | null): { browser: Browser; os: Os; device: Device } {
+  // Stryker disable next-line StringLiteral: an unmatched placeholder parses exactly like the empty string
   const s = ua ?? ''
   const browser = BROWSERS.find(([re]) => re.test(s))?.[1] ?? 'Other'
   const os = OSES.find(([re]) => re.test(s))?.[1] ?? 'Other'

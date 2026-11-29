@@ -15,6 +15,8 @@ describe('referrerHost', () => {
     expect(referrerHost(undefined)).toBeNull()
     expect(referrerHost({})).toBeNull()
     expect(referrerHost('javascript:alert(1)')).toBeNull()
+    expect(referrerHost('ftp://files.example.com/a')).toBeNull()
+    expect(referrerHost({ toString: () => 'https://t.co/' })).toBeNull()
   })
 })
 
@@ -24,7 +26,7 @@ describe('clientIp', () => {
   })
 
   it('takes the first value of a comma-separated list', () => {
-    expect(clientIp(new Headers({ 'cf-connecting-ip': '1.2.3.4, 5.6.7.8' }))).toBe('1.2.3.4')
+    expect(clientIp(new Headers({ 'cf-connecting-ip': '1.2.3.4 , 5.6.7.8' }))).toBe('1.2.3.4')
   })
 
   it('ignores x-forwarded-for and returns null when the header is missing or empty', () => {
