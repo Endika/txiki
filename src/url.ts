@@ -12,11 +12,21 @@ export function displayUrl(url: string): string {
   return url.replace(/^https?:\/\//i, '')
 }
 
+export function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 const OTHER_SCHEME = /^(javascript|data|vbscript|file|blob|mailto|tel|about):/i
 
 export function normalizeUrl(input: string): string | null {
   const text = input.trim()
   if (!text || /\s/.test(text)) return null
+  // Stryker disable next-line ConditionalExpression: defence in depth, every such scheme already fails the URL parse or the checks below
   if (OTHER_SCHEME.test(text)) return null
   const candidate = text.includes('://') ? text : `https://${text}`
   try {
