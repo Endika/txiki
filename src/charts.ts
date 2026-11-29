@@ -127,7 +127,6 @@ export function dayLine(byDay: { day: string; count: number }[], opts: DayOption
     first = last - (opts.days - 1) * 86_400_000
   } else {
     const times = byDay.map((d) => utc(d.day))
-    if (times.length === 0) return columns([], { summary: opts.summary, label: () => '' }, 'days')
     first = Math.min(...times)
     last = Math.max(...times)
   }
@@ -135,7 +134,7 @@ export function dayLine(byDay: { day: string; count: number }[], opts: DayOption
   for (let t = first; t <= last; t += 86_400_000) days.push(iso(t))
   return columns(
     days.map((d) => counts.get(d) ?? 0),
-    { summary: opts.summary, label: (i, v) => opts.label(days[i] ?? '', v) },
+    { summary: opts.summary, label: (i, v) => opts.label(days[i]!, v) },
     'days',
   )
 }
