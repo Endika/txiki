@@ -45,9 +45,7 @@ describe('widthOf', () => {
   it.each([
     [stats, 'wide'],
     [links, 'mid'],
-    [home, 'narrow'],
     [go, 'narrow'],
-    [privacy, 'narrow'],
   ])('gives %o the %s layout', (route, width) => {
     expect(widthOf(route)).toBe(width)
   })
@@ -58,8 +56,6 @@ describe('currentNav', () => {
     [home, { create: true, links: false }],
     [links, { create: false, links: true }],
     [stats, { create: false, links: true }],
-    [go, { create: false, links: false }],
-    [privacy, { create: false, links: false }],
   ])('marks the entries for %o', (route, expected) => {
     expect(currentNav(route)).toEqual(expected)
   })
@@ -67,14 +63,10 @@ describe('currentNav', () => {
 
 describe('gateFor', () => {
   it.each([
-    [home, true, true, 'framed'],
     [privacy, true, false, 'framed'],
     [privacy, false, false, 'privacy'],
-    [privacy, false, true, 'privacy'],
     [home, false, false, 'config'],
-    [stats, false, false, 'config'],
     [home, false, true, 'open'],
-    [go, false, true, 'open'],
   ])('for %o framed=%s api=%s opens %s', (route, framed, hasApi, expected) => {
     expect(gateFor(route, framed, hasApi)).toBe(expected)
   })

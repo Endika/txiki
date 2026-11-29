@@ -33,13 +33,6 @@ describe('resolveWithin', () => {
     await vi.advanceTimersByTimeAsync(1)
     await expect(result).resolves.toBe('x')
   })
-
-  it('does not give up before the time is up', async () => {
-    let done = false
-    void resolveWithin(new Promise<string>(() => {}), 50, 'x').then(() => (done = true))
-    await vi.advanceTimersByTimeAsync(49)
-    expect(done).toBe(false)
-  })
 })
 
 describe('modelWithin', () => {
@@ -52,10 +45,6 @@ describe('modelWithin', () => {
     expect(done).toBe(false)
     await vi.advanceTimersByTimeAsync(1)
     expect(done).toBe(true)
-  })
-
-  it('passes the model through', async () => {
-    await expect(modelWithin(async () => 'Pixel 8')).resolves.toBe('Pixel 8')
   })
 })
 

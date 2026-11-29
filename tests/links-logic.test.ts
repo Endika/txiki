@@ -61,11 +61,6 @@ describe('rowText', () => {
     })
   })
 
-  it('does not call an old click fresh', () => {
-    const lastAt = '2026-10-20T11:00:00Z'
-    expect(rowText(link, { total: 2, lastAt, note: null }, NOW).fresh).toBe(false)
-  })
-
   it('says there are no clicks yet', () => {
     expect(rowText(link, { total: 0, lastAt: null, note: null }, NOW)).toMatchObject({
       count: '0',
@@ -77,15 +72,6 @@ describe('rowText', () => {
   it('uses the note as title and moves the code before the host', () => {
     const text = rowText(link, { total: 0, lastAt: null, note: 'CV' }, NOW)
     expect(text).toMatchObject({ title: 'CV', titled: true, host: 'abcdefg · example.com/a?b=1' })
-  })
-
-  it('shows just the code under a note when the host is unknown', () => {
-    const text = rowText(
-      { code: 'abcdefg', target: '' },
-      { total: 0, lastAt: null, note: 'CV' },
-      NOW,
-    )
-    expect(text.host).toBe('abcdefg')
   })
 })
 

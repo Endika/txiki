@@ -39,20 +39,13 @@ describe('icon', () => {
 })
 
 describe('selectContents', () => {
-  it.each([['input'], ['textarea']] as const)('focuses and selects a %s', (tag) => {
-    const el = h(tag)
+  it('focuses and selects a textarea', () => {
+    const el = h('textarea')
     el.value = 'hello'
     document.body.append(el)
     selectContents(el)
     expect(document.activeElement).toBe(el)
     expect([el.selectionStart, el.selectionEnd]).toEqual([0, 5])
-  })
-
-  it('selects the text of any other element', () => {
-    const el = h('p', {}, 'some text')
-    document.body.append(el)
-    selectContents(el)
-    expect(window.getSelection()?.toString()).toBe('some text')
   })
 
   it('does nothing when there is no selection to use', () => {

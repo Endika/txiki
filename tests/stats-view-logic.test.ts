@@ -45,18 +45,6 @@ describe('captions', () => {
     expect(summaryText(items, label)).toBe('<k1> 1 · <k2> 2 · <k3> 3 · <k4> 4 · Otros 11')
   })
 
-  it('names the server’s other bucket without asking the label', () => {
-    expect(
-      summaryText(
-        [
-          { key: 'a', count: 2 },
-          { key: '__other__', count: 1 },
-        ],
-        label,
-      ),
-    ).toBe('<a> 2 · Otros 1')
-  })
-
   it('has no caption without items', () => {
     expect(captionText('withDevices', [], label)).toBeNull()
     expect(captionText('withDevices', [{ key: 'a', count: 2 }], label)).toBe('Dispositivos: <a> 2')

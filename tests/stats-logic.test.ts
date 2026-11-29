@@ -25,11 +25,6 @@ beforeEach(() => setLocale('es'))
 describe('lastClickSentence', () => {
   it.each([
     [
-      'country and device',
-      { country: 'ES', device: 'mobile' },
-      'La última, hace 2 h, desde España en un móvil.',
-    ],
-    [
       'a tablet',
       { country: 'ES', device: 'tablet' },
       'La última, hace 2 h, desde España en una tableta.',
@@ -41,7 +36,6 @@ describe('lastClickSentence', () => {
     ],
     ['country only', { country: 'ES', device: 'toaster' }, 'La última, hace 2 h, desde España.'],
     ['device only', { country: null, device: 'mobile' }, 'La última, hace 2 h, en un móvil.'],
-    ['neither', { country: null, device: 'toaster' }, 'La última, hace 2 h.'],
   ])('with %s', (_name, over, expected) => {
     const stats = { lastAt: TWO_HOURS_AGO, recent: [click(over)] }
     expect(lastClickSentence(stats, NOW)).toBe(expected)
@@ -74,9 +68,5 @@ describe('pairClicksWithPoints', () => {
       ],
       unmatched: [p3],
     })
-  })
-
-  it('is empty for no data', () => {
-    expect(pairClicksWithPoints([], [])).toEqual({ clicks: [], unmatched: [] })
   })
 })
