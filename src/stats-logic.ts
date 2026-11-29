@@ -32,11 +32,9 @@ export function pairClicksWithPoints(
   points: readonly Point[],
 ): { clicks: { click: Click; point: Point | null }[]; unmatched: Point[] } {
   const byTime = new Map(points.map((p) => [p.at, p]))
-  const shown = new Set<string>()
-  const clicks = recent.map((click) => {
-    const point = byTime.get(click.at) ?? null
-    if (point) shown.add(click.at)
-    return { click, point }
-  })
-  return { clicks, unmatched: points.filter((p) => !shown.has(p.at)) }
+  const clickTimes = new Set(recent.map((click) => click.at))
+  return {
+    clicks: recent.map((click) => ({ click, point: byTime.get(click.at) ?? null })),
+    unmatched: points.filter((p) => !clickTimes.has(p.at)),
+  }
 }

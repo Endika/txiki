@@ -29,6 +29,16 @@ describe('lastClickSentence', () => {
       { country: 'ES', device: 'mobile' },
       'La última, hace 2 h, desde España en un móvil.',
     ],
+    [
+      'a tablet',
+      { country: 'ES', device: 'tablet' },
+      'La última, hace 2 h, desde España en una tableta.',
+    ],
+    [
+      'a desktop',
+      { country: 'ES', device: 'desktop' },
+      'La última, hace 2 h, desde España en un ordenador.',
+    ],
     ['country only', { country: 'ES', device: 'toaster' }, 'La última, hace 2 h, desde España.'],
     ['device only', { country: null, device: 'mobile' }, 'La última, hace 2 h, en un móvil.'],
     ['neither', { country: null, device: 'toaster' }, 'La última, hace 2 h.'],

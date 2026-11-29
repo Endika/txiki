@@ -41,6 +41,7 @@ describe('parseRoute', () => {
     expect(normalizeChannel(' Insta Gram!_ ')).toBe('-insta-gram-')
     expect(normalizeChannel('a'.repeat(30))).toBe('a'.repeat(24))
     expect(normalizeChannel('###')).toBe('')
+    expect(normalizeChannel('a \t b')).toBe('a-b')
   })
   it('sends 8 base62 characters to home', () => {
     expect(parseRoute('#Ab3dE9xY')).toEqual({ kind: 'home' })
@@ -71,6 +72,13 @@ describe('parseRoute', () => {
   it('parses the fixed pages', () => {
     expect(parseRoute('#/links')).toEqual({ kind: 'links' })
     expect(parseRoute('#/privacy')).toEqual({ kind: 'privacy' })
+  })
+  it('does not read a stats link that is not at the start', () => {
+    expect(parseRoute(`#/s/Ab3dE9x.${TOKEN}`)).toEqual({ kind: 'home' })
+    expect(parseRoute(`#xs/Ab3dE9x.${TOKEN}`)).toEqual({ kind: 'home' })
+  })
+  it('accepts a hash without the leading #', () => {
+    expect(parseRoute('Ab3dE9x')).toEqual({ kind: 'go', code: 'Ab3dE9x', channel: null })
   })
   it('falls back to home', () => {
     expect(parseRoute('')).toEqual({ kind: 'home' })
