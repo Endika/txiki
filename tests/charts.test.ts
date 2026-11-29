@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { barList, dayLine, hourColumns } from '@/charts'
+import { barList, collapse, dayLine, hourColumns } from '@/charts'
 
 const label = (k: string | null): string => (k === null ? 'none' : k)
 const columnOpts = { summary: 'Clicks', label: (i: number, v: number) => `${i}: ${v}` }
+
+describe('collapse', () => {
+  const real = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `k${i}`, count: 1 }))
+  const other = (count: number) => ({ key: '__other__', count })
+
+  it.each([
+    ['fits exactly', real(8), 8, 8, null],
+    ['fits with the server bucket', [...real(7), other(5)], 8, 8, 5],
+    ['overflows by one', real(9), 8, 8, 2],
+    ['overflows once the server bucket is added', [...real(8), other(5)], 8, 8, 6],
+    ['overflows past a tiny limit', real(5), 1, 2, 4],
+  ])('%s', (_, items, max, rows, rest) => {
+    const out = collapse(items, max)
+    expect(out).toHaveLength(rows)
+    expect(out.find((i) => i.key === '__other__')?.count ?? null).toBe(rest)
+  })
+})
 
 describe('barList', () => {
   it('groups the tail of 12 keys into one “Otros” row with the sum', () => {
@@ -50,7 +67,8 @@ describe('barList', () => {
       ],
       { label: (k) => (k === null ? 'Directo' : k), locale: 'es' },
     )
-    expect(list.querySelector('.name')!.textContent).toBe('Directo')
+    expect(list.matches('ul.hl')).toBe(true)
+    expect(list.querySelector('.k > .name')!.textContent).toBe('Directo')
     expect(list.querySelector('.pct')!.textContent).toMatch(/75\s?%/)
     expect(list.querySelector<HTMLElement>('em')!.style.width).toBe('75%')
     expect(list.querySelector('em')!.getAttribute('aria-hidden')).toBe('true')
@@ -65,6 +83,24 @@ describe('barList', () => {
       { label },
     )
     expect(list.querySelectorAll('.pct')[1]!.textContent).toBe('<1 %')
+  })
+
+  it.each([
+    ['a zero count', [{ key: 'a', count: 0 }], 0, /^0\s?%$/, '1%'],
+    [
+      'exactly half a percent',
+      [
+        { key: 'a', count: 199 },
+        { key: 'b', count: 1 },
+      ],
+      1,
+      /^1\s?%$/,
+      '1%',
+    ],
+  ])('shows the share of %s', (_, items, row, pct, width) => {
+    const li = barList(items, { label, locale: 'es' }).querySelectorAll('li')[row]!
+    expect(li.querySelector('.pct')!.textContent).toMatch(pct)
+    expect(li.querySelector<HTMLElement>('em')!.style.width).toBe(width)
   })
 
   it('is empty for no items', () => {
@@ -83,6 +119,17 @@ describe('hourColumns', () => {
     expect(svg.getAttribute('aria-label')).toBe('Clicks. 9: 2; 16: 3')
     expect(svg.querySelectorAll('rect.z')).toHaveLength(22)
     expect(svg.querySelectorAll('rect.on')).toHaveLength(2)
+    expect(svg.getAttribute('class')).toBe('cols hours')
+    expect(svg.getAttribute('viewBox')).toBe('0 0 240 100')
+    expect(svg.getAttribute('preserveAspectRatio')).toBe('none')
+  })
+
+  it('has no clicks to describe and keeps every column at the minimum height', () => {
+    const svg = hourColumns(new Array<number>(24).fill(0), columnOpts)
+    expect(svg.getAttribute('aria-label')).toBe('Clicks')
+    expect([...svg.querySelectorAll('rect')].map((r) => r.getAttribute('height'))).toEqual(
+      new Array(24).fill('2'),
+    )
   })
 
   it('requires exactly 24 values', () => {
@@ -97,6 +144,12 @@ describe('hourColumns', () => {
     const rects = hourColumns(byHour, columnOpts).querySelectorAll('rect')
     expect(rects[0]!.getAttribute('height')).toBe('100')
     expect(rects[1]!.getAttribute('height')).toBe('50')
+    expect(
+      [rects[0], rects[1]].map((r) => ['x', 'y', 'width'].map((a) => r!.getAttribute(a))),
+    ).toEqual([
+      ['1', '0', '8'],
+      ['11', '50', '8'],
+    ])
     expect(Number(rects[2]!.getAttribute('height'))).toBeGreaterThan(0)
     expect(Number(rects[2]!.getAttribute('height'))).toBeLessThan(5)
   })
@@ -115,6 +168,7 @@ describe('dayLine', () => {
     )
     expect(svg.querySelectorAll('rect')).toHaveLength(4)
     expect(svg.querySelectorAll('rect.z')).toHaveLength(2)
+    expect(svg.getAttribute('class')).toBe('cols days')
   })
 
   it('covers a fixed window ending at the given day and drops older clicks', () => {
