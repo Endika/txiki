@@ -15,12 +15,24 @@ describe('screenClass', () => {
     [2560, 1440, 'large'],
     [568, 320, 'small-phone'],
     [1024, 768, 'tablet'],
+    [359, 800, 'small-phone'],
+    [360, 800, 'phone'],
+    [599, 800, 'phone'],
+    [600, 800, 'tablet'],
+    [1279, 700, 'tablet'],
+    [1280, 700, 'laptop'],
+    [10000, 10000, 'large'],
+    [1, 1, 'small-phone'],
   ])('%i x %i is %s', (w, h, expected) => {
     expect(screenClass(w, h)).toBe(expected)
   })
 
   it.each([
     [0, 0],
+    [0, 800],
+    [800, 0],
+    [800, 10001],
+    [800, '375'],
     [NaN, 900],
     [900, Infinity],
     [-1, 800],
