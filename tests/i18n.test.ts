@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { LOCALES, detectLocale, setLocale, t, tCount, tables } from '@/i18n'
+import { describe, expect, it, vi } from 'vitest'
+import { LOCALES, LOCALE_NAMES, detectLocale, isLocale, setLocale, t, tCount, tables } from '@/i18n'
 
 describe('i18n', () => {
   it('gives every locale exactly the same non-empty keys', () => {
@@ -21,6 +21,33 @@ describe('i18n', () => {
         )
       }
     }
+  })
+
+  it('starts in Spanish', async () => {
+    vi.resetModules()
+    const fresh = await import('@/i18n')
+    expect(fresh.getLocale()).toBe('es')
+  })
+
+  it('names every locale in its own language', () => {
+    expect(LOCALES.map((locale) => LOCALE_NAMES[locale])).toEqual([
+      'Español',
+      'English',
+      'Euskara',
+      'Català',
+      'Galego',
+    ])
+  })
+
+  it.each([
+    ['es', true],
+    ['gl', true],
+    ['fr', false],
+    ['', false],
+    [5, false],
+    [null, false],
+  ])('isLocale(%j) is %s', (value, expected) => {
+    expect(isLocale(value)).toBe(expected)
   })
 
   it('detects by primary subtag and falls back to English', () => {
