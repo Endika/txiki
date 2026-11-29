@@ -72,3 +72,7 @@ export function removeLink(s: Storage, code: string): void {
     loadLinks(s).filter((l) => l.code !== code),
   )
 }
+
+export function importLink(s: Storage, link: SavedLink): void {
+  if (!loadLinks(s).some((l) => l.code === link.code)) saveLink(s, link)
+}

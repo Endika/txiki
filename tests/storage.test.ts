@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadLinks, removeLink, saveLink, type SavedLink } from '@/storage'
+import { importLink, loadLinks, removeLink, saveLink, type SavedLink } from '@/storage'
 
 const link = (code: string): SavedLink => ({
   code,
@@ -113,5 +113,14 @@ describe('removeLink', () => {
     saveLink(localStorage, link('Cd4eF0y'))
     removeLink(localStorage, 'Ab3dE9x')
     expect(loadLinks(localStorage).map((l) => l.code)).toEqual(['Cd4eF0y'])
+  })
+})
+
+describe('importLink', () => {
+  it('adds a link it did not know and leaves a known one alone', () => {
+    importLink(localStorage, link('Ab3dE9x'))
+    importLink(localStorage, { ...link('Ab3dE9x'), target: 'https://other.example/' })
+    importLink(localStorage, link('Cd4eF0y'))
+    expect(loadLinks(localStorage)).toEqual([link('Cd4eF0y'), link('Ab3dE9x')])
   })
 })

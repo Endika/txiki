@@ -1,12 +1,10 @@
 import type { Stats } from '@/api/port'
 import { h } from '@/dom'
-import { shortDate } from '@/format'
 import { t, tCount } from '@/i18n'
-import { normalizeChannel, shortLink, statsLink } from '@/route'
 import { lastClickSentence } from '@/stats-logic'
-import { displayTarget } from '@/url'
 import { copyButton, fallbackInput } from '../copy'
 import { charts, type MapHost } from './blocks'
+import { channelState, ownerLinks, qrName, targetLine } from './dashboard-logic'
 import { feed } from './feed'
 import { noteRow, type NoteHost } from './note'
 import { qrControl } from '../qr'
@@ -40,14 +38,13 @@ function channelBuilder(code: string, base: string): HTMLElement {
   const slot = h('span', { class: 'chan-copy' })
   const qr = qrControl()
   function update(): void {
-    const channel = normalizeChannel(input.value)
-    if (input.value !== channel) input.value = channel
-    const link = shortLink(code, base, channel)
-    fallback.value = link
-    const button = copyButton(link, fallback, 'copy', note)
-    button.disabled = channel === ''
+    const state = channelState(code, base, input.value)
+    if (input.value !== state.channel) input.value = state.channel
+    fallback.value = state.link
+    const button = copyButton(state.link, fallback, 'copy', note)
+    button.disabled = state.channel === ''
     slot.replaceChildren(button)
-    qr.set(channel === '' ? null : { link, name: `txiki-${code}-${channel}` })
+    qr.set(state.qr)
   }
   input.addEventListener('input', update)
   update()
@@ -65,13 +62,12 @@ function channelBuilder(code: string, base: string): HTMLElement {
 export function dashboard(stats: Stats, ctx: DashboardContext): HTMLElement {
   const { code, token, location, deleting, deleteFailed } = ctx
   const base = location.origin + location.pathname
-  const short = shortLink(code, base)
-  const key = statsLink(code, token, base)
+  const { short, key } = ownerLinks(code, token, base)
   const fallbackLink = fallbackInput(short, t('copyLink'))
   const fallbackKey = fallbackInput(key, t('copyKey'))
   const note = h('p', { class: 'hint', role: 'status' })
   const qr = qrControl()
-  qr.set({ link: short, name: `txiki-${code}` })
+  qr.set({ link: short, name: qrName(code) })
   const last = lastClickSentence(stats, ctx.now)
   const answer =
     stats.total === 0
@@ -112,11 +108,7 @@ export function dashboard(stats: Stats, ctx: DashboardContext): HTMLElement {
           code,
           stats.askLocation ? h('span', { class: 'tag' }, t('statsAsksLocation')) : null,
         ),
-        h(
-          'div',
-          { class: 'to' },
-          `→ ${displayTarget(stats.target)} · ${t('statsCreated', { date: shortDate(stats.createdAt) })}`,
-        ),
+        h('div', { class: 'to' }, targetLine(stats)),
         noteRow(ctx.note),
       ),
       h(

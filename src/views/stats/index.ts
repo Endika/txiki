@@ -2,8 +2,8 @@ import type { Stats } from '@/api/port'
 import { icon, h } from '@/dom'
 import { t } from '@/i18n'
 import { encryptNote } from '@/note-crypto'
-import { readNote, type NoteState } from '@/note-state'
-import { loadLinks, removeLink, saveLink } from '@/storage'
+import { noteFromText, readNote, type NoteState } from '@/note-state'
+import { importLink, removeLink } from '@/storage'
 import { type WorldMap } from '../map'
 import type { View, ViewDeps } from '../types'
 import { dashboard } from './dashboard'
@@ -36,14 +36,12 @@ export function statsView(
       if (stats === null) {
         state = { kind: 'gone' }
       } else {
-        if (!loadLinks(deps.storage).some((l) => l.code === code)) {
-          saveLink(deps.storage, {
-            code,
-            token,
-            target: stats.target,
-            createdAt: stats.createdAt,
-          })
-        }
+        importLink(deps.storage, {
+          code,
+          token,
+          target: stats.target,
+          createdAt: stats.createdAt,
+        })
         note = await readNote(token, code, stats.note)
         if (disposed) return
         state = { kind: 'ready', stats }
@@ -62,7 +60,7 @@ export function statsView(
     } catch {
       return false
     }
-    note = text === null ? { kind: 'none' } : { kind: 'text', text }
+    note = noteFromText(text)
     return true
   }
 
