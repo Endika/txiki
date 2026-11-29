@@ -17,6 +17,7 @@ const CHANNEL_RE = /^[a-z0-9-]{1,24}$/
 function cleanModel(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const model = value.trim()
+  // Stryker disable next-line ConditionalExpression: MODEL_RE already requires one character; the length floor is defence in depth
   return model.length >= 1 && model.length <= 40 && MODEL_RE.test(model) ? model : null
 }
 
@@ -57,6 +58,7 @@ type Body = { ok: true; value: Record<string, unknown> } | { ok: false; res: Res
 async function readLimited(req: Request): Promise<string | null> {
   const declared = Number(req.headers.get('content-length'))
   if (declared > MAX_BODY_BYTES) return null
+  // Stryker disable next-line StringLiteral: any non-JSON text ends in the same invalid_request
   if (!req.body) return ''
   const reader = req.body.getReader()
   const decoder = new TextDecoder()
@@ -79,11 +81,13 @@ async function readBody(req: Request, origin: string | null): Promise<Body> {
   const text = await readLimited(req)
   if (text === null) return { ok: false, res: json(origin, 413, { error: 'too_large' }) }
   let value: unknown
+  // Stryker disable BlockStatement: an unparsed value is not an object either, so it ends in the same invalid_request
   try {
     value = JSON.parse(text)
   } catch {
     value = null
   }
+  // Stryker restore BlockStatement
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
     return { ok: true, value: value as Record<string, unknown> }
   }
@@ -93,10 +97,12 @@ async function readBody(req: Request, origin: string | null): Promise<Body> {
 function firstRow(data: unknown): Record<string, unknown> | null {
   if (!Array.isArray(data)) throw new Error('bad shape')
   const row: unknown = data[0]
+  // Stryker disable next-line ConditionalExpression: a null row is returned as null either way
   return typeof row === 'object' && row !== null ? (row as Record<string, unknown>) : null
 }
 
 function failure(origin: string | null, fn: string, err: unknown): Response {
+  // Stryker disable next-line StringLiteral: no rpc error message matches either text
   const message = err instanceof Error ? err.message : ''
   if (fn === 'create_link') {
     if (message.includes(RPC_ERRORS.invalidTarget))
@@ -129,6 +135,7 @@ export async function handleCreate(
   }
   let target: string
   try {
+    // Stryker disable next-line MethodExpression: the URL parser already strips surrounding whitespace
     const parsed = new URL(url.trim())
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('protocol')
     if (parsed.username || parsed.password) throw new Error('credentials')
