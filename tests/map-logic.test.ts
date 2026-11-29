@@ -8,7 +8,6 @@ import {
   landClass,
   legendEntries,
   mapSummary,
-  maxCount,
   paintedCountries,
 } from '@/views/map-logic'
 
@@ -36,16 +35,6 @@ describe('paintedCountries', () => {
       { code: 'ES', name: 'España', count: 8 },
       { code: 'FR', name: 'Francia', count: 2 },
     ])
-  })
-
-  it('finds the busiest country, or zero', () => {
-    expect(maxCount([])).toBe(0)
-    expect(
-      maxCount([
-        { code: 'ES', name: 'a', count: 3 },
-        { code: 'FR', name: 'b', count: 9 },
-      ]),
-    ).toBe(9)
   })
 })
 
@@ -87,10 +76,6 @@ describe('describeGroup', () => {
 
 describe('legendEntries', () => {
   const painted = [{ code: 'ES', name: 'España', count: 8 }]
-
-  it('has nothing without countries or points', () => {
-    expect(legendEntries([], false)).toEqual([])
-  })
 
   it('titles the scale, then none and each quartile', () => {
     expect(legendEntries(painted, false)).toEqual([

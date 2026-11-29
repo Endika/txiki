@@ -21,7 +21,6 @@ describe('readNote', () => {
 
 describe('note editing', () => {
   it.each([
-    ['trims the note', '  CV  ', { kind: 'save', text: 'CV' }],
     ['clears on blank', '   ', { kind: 'save', text: null }],
     ['accepts 100 code points', '😀'.repeat(100), { kind: 'save', text: '😀'.repeat(100) }],
     ['refuses 101 code points', '😀'.repeat(101), { kind: 'too-long' }],

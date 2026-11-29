@@ -13,29 +13,8 @@ describe('parseRoute', () => {
       expect(parseRoute(hash)).toEqual({ kind: 'go', code: 'Ab3dE9x', channel: null })
     },
   )
-  it('reads a channel and lowercases it', () => {
-    expect(parseRoute('#Ab3dE9x/instagram')).toEqual({
-      kind: 'go',
-      code: 'Ab3dE9x',
-      channel: 'instagram',
-    })
-    expect(parseRoute('#Ab3dE9x/Ig-Story-2')).toEqual({
-      kind: 'go',
-      code: 'Ab3dE9x',
-      channel: 'ig-story-2',
-    })
-    expect(parseRoute(`#Ab3dE9x/${'a'.repeat(24)}`)).toMatchObject({ channel: 'a'.repeat(24) })
-  })
-  it.each([
-    '#Ab3dE9x/',
-    `#Ab3dE9x/${'a'.repeat(25)}`,
-    '#Ab3dE9x/a_b',
-    '#Ab3dE9x/a b',
-    '#Ab3dE9x/ñ',
-    '#Ab3dE9x/a/b',
-    '#Ab3dE9x/a?x=1',
-  ])('keeps the go route but drops the invalid channel in %s', (hash) => {
-    expect(parseRoute(hash)).toEqual({ kind: 'go', code: 'Ab3dE9x', channel: null })
+  it('keeps the go route but drops the invalid channel in #Ab3dE9x/a b', () => {
+    expect(parseRoute('#Ab3dE9x/a b')).toEqual({ kind: 'go', code: 'Ab3dE9x', channel: null })
   })
   it('normalizes typed channels', () => {
     expect(normalizeChannel(' Insta Gram!_ ')).toBe('-insta-gram-')

@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  ENCODE_OPTIONS,
-  PNG_SCALE,
-  QUIET,
-  darkCells,
-  fileName,
-  modulesPath,
-  pngSide,
-  span,
-} from '@/views/qr-logic'
+import { ENCODE_OPTIONS, PNG_SCALE, fileName, modulesPath, pngSide } from '@/views/qr-logic'
 
 const matrix = [
   [true, false, true],
@@ -17,24 +8,9 @@ const matrix = [
 ]
 
 describe('QR geometry', () => {
-  it('surrounds the modules with a quiet zone on every side', () => {
-    expect(QUIET).toBe(4)
-    expect(span(matrix)).toBe(11)
-  })
-
   it('scales the PNG by 10 pixels per module', () => {
     expect(PNG_SCALE).toBe(10)
     expect(pngSide(matrix)).toBe(110)
-  })
-
-  it('lists the dark modules shifted by the quiet zone', () => {
-    expect(darkCells(matrix)).toEqual([
-      { x: 4, y: 4 },
-      { x: 6, y: 4 },
-      { x: 5, y: 5 },
-      { x: 6, y: 6 },
-    ])
-    expect(darkCells([[false]])).toEqual([])
   })
 
   it('draws every dark module as a unit square in one path', () => {

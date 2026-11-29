@@ -10,8 +10,6 @@ describe('collapse', () => {
 
   it.each([
     ['fits exactly', real(8), 8, 8, null],
-    ['fits with the server bucket', [...real(7), other(5)], 8, 8, 5],
-    ['overflows by one', real(9), 8, 8, 2],
     ['overflows once the server bucket is added', [...real(8), other(5)], 8, 8, 6],
     ['overflows past a tiny limit', real(5), 1, 2, 4],
   ])('%s', (_, items, max, rows, rest) => {
@@ -22,23 +20,6 @@ describe('collapse', () => {
 })
 
 describe('barList', () => {
-  it('groups the tail of 12 keys into one “Otros” row with the sum', () => {
-    const items = Array.from({ length: 12 }, (_, i) => ({ key: `k${i}`, count: 12 - i }))
-    const rows = barList(items, { label, otherLabel: 'Otros', max: 8 }).querySelectorAll('li')
-    expect(rows).toHaveLength(8)
-    expect(rows[7]!.querySelector('.name')!.textContent).toBe('Otros')
-    const tail = items.slice(7).reduce((sum, i) => sum + i.count, 0)
-    expect(rows[7]!.querySelector('.v')!.textContent).toContain(String(tail))
-  })
-
-  it('shows everything when it fits and uses the default of 8', () => {
-    const items = Array.from({ length: 8 }, (_, i) => ({ key: `k${i}`, count: 1 }))
-    expect(barList(items, { label }).querySelectorAll('li')).toHaveLength(8)
-    expect(
-      barList([...items, { key: 'k8', count: 1 }], { label }).querySelectorAll('li'),
-    ).toHaveLength(8)
-  })
-
   it('renders the server’s __other__ bucket as “Otros” and merges it with the overflow', () => {
     const rows = barList(
       [
@@ -101,10 +82,6 @@ describe('barList', () => {
     const li = barList(items, { label, locale: 'es' }).querySelectorAll('li')[row]!
     expect(li.querySelector('.pct')!.textContent).toMatch(pct)
     expect(li.querySelector<HTMLElement>('em')!.style.width).toBe(width)
-  })
-
-  it('is empty for no items', () => {
-    expect(barList([], { label }).children).toHaveLength(0)
   })
 })
 

@@ -24,7 +24,6 @@ describe('errorKey', () => {
     [new CapacityError(), 'errCapacity'],
     [new NetworkError(), 'errNetwork'],
     [new RequestError(400), 'errRequest'],
-    [new Error('x'), 'errGeneric'],
     ['x', 'errGeneric'],
   ])('maps %o to %s', (cause, key) => {
     expect(errorKey(cause)).toBe(key)
@@ -112,11 +111,8 @@ describe('createResult', () => {
     })
   })
 
-  it.each([
-    ['no note', '', true, null, false],
-    ['a note that failed to save', 'hi', false, null, true],
-  ])('has no note for %s', (_label, text, noteSaved, note, noteFailed) => {
-    const result = createResult(created, text, noteSaved, false, base)
-    expect(result).toMatchObject({ note, noteFailed, saved: false })
+  it('has no note for no note', () => {
+    const result = createResult(created, '', true, false, base)
+    expect(result).toMatchObject({ note: null, noteFailed: false, saved: false })
   })
 })

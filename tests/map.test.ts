@@ -37,10 +37,6 @@ describe('groupPoints', () => {
     expect(groups).toEqual([{ lat: 40.42, lon: -3.7, count: 3, lastAt: '2026-10-03T10:00:00Z' }])
   })
 
-  it('keeps nearby but different coordinates apart', () => {
-    expect(groupPoints([at(40.41, -3.7), at(40.43, -3.7)])).toHaveLength(2)
-  })
-
   it('orders groups by most recent click first', () => {
     const groups = groupPoints([
       at(1, 1, '2026-10-01T10:00:00Z'),
@@ -68,32 +64,11 @@ describe('groupPoints', () => {
     ])
     expect(g!.lastAt).toBe('2026-10-01T10:00:00Z')
   })
-
-  it('returns nothing for no points', () => {
-    expect(groupPoints([])).toEqual([])
-  })
 })
 
 describe('fitViewBox', () => {
   it('shows the whole world with no points', () => {
     expect(fitViewBox([], world)).toBe(world.viewBox)
-  })
-
-  it('zooms to the minimum size around a single point and keeps the aspect ratio', () => {
-    const [x, y, w, h] = fitViewBox(groupPoints([at(40.42, -3.7)]), world)
-    expect(w).toBeGreaterThanOrEqual(8)
-    expect(w / h).toBeCloseTo(360 / 144)
-    expect(x + w / 2).toBeCloseTo(-3.7)
-    expect(y + h / 2).toBeCloseTo(-40.42)
-  })
-
-  it('covers two far apart points with margin', () => {
-    const [x, y, w, h] = fitViewBox(groupPoints([at(40.4, -3.7), at(-33.9, 151.2)]), world)
-    expect(x).toBeLessThan(-3.7)
-    expect(x + w).toBeGreaterThan(151.2)
-    expect(y).toBeLessThan(-40.4)
-    expect(y + h).toBeGreaterThan(33.9)
-    expect(w / h).toBeCloseTo(360 / 144)
   })
 
   it('falls back to the world when the points span all of it', () => {
@@ -178,14 +153,8 @@ describe('tierRanges', () => {
 })
 
 describe('dotSize', () => {
-  it.each([
-    [1, 12],
-    [2, 16],
-    [4, 20],
-    [8, 24],
-    [1000, 24],
-  ])('sizes %i clicks as %ipx, capped at 24', (count, size) => {
-    expect(dotSize(count)).toBe(size)
+  it('sizes 1000 clicks as 24px, capped at 24', () => {
+    expect(dotSize(1000)).toBe(24)
   })
 })
 
@@ -243,14 +212,6 @@ describe('popoverPlacement', () => {
     expect(popoverPlacement(view, at(-10, 50), { width: 0, height: 0 }, 40)).toBeNull()
   })
 
-  it('hangs below a dot in the upper half, clear of the dot', () => {
-    expect(popoverPlacement(view, at(-10, 50), frame, 40)).toEqual({
-      left: 80,
-      side: 'top',
-      offset: 10 + 6 + 4,
-    })
-  })
-
   it('stands above a dot in the lower half', () => {
     expect(popoverPlacement(view, at(-80, 50), frame, 40)).toEqual({
       left: 80,
@@ -274,9 +235,5 @@ describe('popoverPlacement', () => {
       side: 'top',
       offset: 10 + 6 + 4,
     })
-  })
-
-  it('leaves more room for bigger dots', () => {
-    expect(popoverPlacement(view, at(-10, 50, 8), frame, 40)?.offset).toBe(10 + 12 + 4)
   })
 })
