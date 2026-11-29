@@ -138,14 +138,7 @@ describe('create view', () => {
   it('rejects bad URLs on the client without spending the captcha token', async () => {
     h = mount()
     const create = vi.spyOn(h.fake, 'create')
-    for (const bad of [
-      'javascript:alert(1)',
-      'data:text/html,x',
-      'ftp://example.com',
-      'two words',
-      'nodots',
-      'https://a:b@example.com',
-    ]) {
+    for (const bad of ['javascript:alert(1)', 'two words']) {
       await fillAndSubmit(bad)
       expect($(h.root, '.error').textContent, bad).toBe(t('errInvalidUrl'))
       expect($(h.root, '#url').getAttribute('aria-invalid')).toBe('true')

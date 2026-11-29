@@ -1,42 +1,21 @@
-import {
-  CapacityError,
-  CaptchaError,
-  InvalidUrlError,
-  NetworkError,
-  RateLimitedError,
-  RequestError,
-} from '@/api/port'
 import { h, icon } from '@/dom'
 import { t, type MessageKey } from '@/i18n'
 import { encryptNote, NOTE_MAX } from '@/note-crypto'
-import { noteTooLong } from '@/note-state'
-import { shortLink, statsHash, statsLink } from '@/route'
 import { saveLink } from '@/storage'
 import type { TurnstileHandle } from '@/turnstile'
-import { displayUrl, normalizeUrl } from '@/url'
+import { displayUrl } from '@/url'
 import { copyButton, fallbackInput } from './copy'
+import {
+  checkSubmission,
+  clearsOnToken,
+  createResult,
+  errorKey,
+  keepsToken,
+  noteIsTooLong,
+  type CreateResult,
+} from './create-logic'
 import { qrControl } from './qr'
 import type { View, ViewDeps } from './types'
-
-type Result = {
-  code: string
-  link: string
-  stats: string
-  hash: string
-  saved: boolean
-  note: string | null
-  noteFailed: boolean
-}
-
-function errorKey(cause: unknown): MessageKey {
-  if (cause instanceof InvalidUrlError) return 'errInvalidUrl'
-  if (cause instanceof CaptchaError) return 'errCaptcha'
-  if (cause instanceof RateLimitedError) return 'errRateLimited'
-  if (cause instanceof CapacityError) return 'errCapacity'
-  if (cause instanceof NetworkError) return 'errNetwork'
-  if (cause instanceof RequestError) return 'errRequest'
-  return 'errGeneric'
-}
 
 export function createView(container: HTMLElement, deps: ViewDeps): View {
   let url = ''
@@ -45,7 +24,7 @@ export function createView(container: HTMLElement, deps: ViewDeps): View {
   let noteInvalid = false
   let busy = false
   let error: MessageKey | null = null
-  let result: Result | null = null
+  let result: CreateResult | null = null
   let animate = false
   let disposed = false
   let drawn = false
@@ -66,7 +45,7 @@ export function createView(container: HTMLElement, deps: ViewDeps): View {
         if (widget !== mine) return
         token = value
         captchaFailed = false
-        if (error === 'errCaptchaLoad' || error === 'errCaptchaPending') error = null
+        if (clearsOnToken(error)) error = null
         paint()
       },
       onExpired: () => {
@@ -86,24 +65,16 @@ export function createView(container: HTMLElement, deps: ViewDeps): View {
 
   async function submit(): Promise<void> {
     if (busy) return
-    const target = normalizeUrl(url)
-    if (!target) {
-      error = 'errInvalidUrl'
+    const check = checkSubmission({ url, note, token, captchaFailed })
+    if (check.kind !== 'invalid-url') noteInvalid = check.kind === 'note-too-long'
+    if (check.kind !== 'ready') {
+      if (check.kind === 'invalid-url') error = 'errInvalidUrl'
+      else if (check.kind === 'captcha') error = check.error
       paint()
       return
     }
-    const noteText = note.trim()
-    noteInvalid = noteTooLong(noteText)
-    if (noteInvalid) {
-      paint()
-      return
-    }
-    if (!token) {
-      error = captchaFailed ? 'errCaptchaLoad' : 'errCaptchaPending'
-      paint()
-      return
-    }
-    const spent = token
+    const { target, noteText } = check
+    const spent = check.token
     token = null
     busy = true
     error = null
@@ -130,22 +101,14 @@ export function createView(container: HTMLElement, deps: ViewDeps): View {
       })
       handle?.remove()
       handle = null
-      result = {
-        code: created.code,
-        link: shortLink(created.code, base),
-        stats: statsLink(created.code, created.token, base),
-        hash: statsHash(created.code, created.token),
-        saved,
-        note: noteText !== '' && noteSaved ? noteText : null,
-        noteFailed: !noteSaved,
-      }
+      result = createResult(created, noteText, noteSaved, saved, base)
       animate = true
       busy = false
       render(true)
       return
     } catch (cause) {
       error = errorKey(cause)
-      if (cause instanceof InvalidUrlError) token = spent
+      if (keepsToken(cause)) token = spent
       else handle?.reset()
     }
     if (disposed) return
@@ -165,7 +128,7 @@ export function createView(container: HTMLElement, deps: ViewDeps): View {
     render(true)
   }
 
-  function drawResult(done: Result): HTMLElement[] {
+  function drawResult(done: CreateResult): HTMLElement[] {
     const field = (id: string, labelId: string, full: string) =>
       h('input', {
         class: 'field mono',
@@ -276,7 +239,7 @@ export function createView(container: HTMLElement, deps: ViewDeps): View {
     noteInput.value = note
     noteInput.addEventListener('input', () => {
       note = noteInput.value
-      if (noteInvalid && !noteTooLong(note.trim())) {
+      if (noteInvalid && !noteIsTooLong(note)) {
         noteInvalid = false
         paint()
       }
