@@ -88,6 +88,7 @@ describe('createTurnstileVerifier', () => {
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe(URL_)
     expect(init.method).toBe('POST')
+    expect(init.headers).toEqual({ 'Content-Type': 'application/x-www-form-urlencoded' })
     const form = new URLSearchParams(init.body as string)
     expect(form.get('secret')).toBe('sec')
     expect(form.get('response')).toBe('tok')

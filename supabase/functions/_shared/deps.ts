@@ -19,6 +19,7 @@ export function createRpc(url: string, serviceKey: string, fetchFn: typeof fetch
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
     if (!res.ok) {
+      // Stryker disable next-line ArrowFunction: undefined and null are both read through optional chaining
       const err: unknown = await res.json().catch(() => null)
       const m = (err as { message?: unknown } | null)?.message
       const message = typeof m === 'string' ? m : `rpc failed: ${res.status}`
@@ -41,6 +42,7 @@ export function createTurnstileVerifier(secret: string, fetchFn: typeof fetch = 
       })
       const data: unknown = await res.json()
       const { success, hostname } = (data ?? {}) as { success?: unknown; hostname?: unknown }
+      // Stryker disable next-line ConditionalExpression: a non-string hostname is never in the allow list; the check only narrows the type
       return success === true && typeof hostname === 'string' && ALLOWED_HOSTNAMES.has(hostname)
     } catch {
       return false
