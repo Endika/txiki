@@ -1,8 +1,15 @@
 import { h } from '@/dom'
 import { t } from '@/i18n'
+import {
+  ENCODE_OPTIONS,
+  PNG_SCALE,
+  darkCells,
+  fileName,
+  modulesPath,
+  pngSide,
+  span as spanOf,
+} from './qr-logic'
 
-const QUIET = 4
-const PNG_SCALE = 10
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 export interface QrTarget {
@@ -23,13 +30,7 @@ function svgEl(name: string, attrs: Record<string, string>): SVGElement {
 }
 
 function drawSvg(matrix: readonly (readonly boolean[])[], label: string): SVGElement {
-  const span = matrix.length + QUIET * 2
-  let d = ''
-  matrix.forEach((row, y) =>
-    row.forEach((dark, x) => {
-      if (dark) d += `M${x + QUIET} ${y + QUIET}h1v1h-1z`
-    }),
-  )
+  const span = spanOf(matrix)
   const svg = svgEl('svg', {
     viewBox: `0 0 ${span} ${span}`,
     role: 'img',
@@ -38,7 +39,7 @@ function drawSvg(matrix: readonly (readonly boolean[])[], label: string): SVGEle
   })
   svg.append(
     svgEl('rect', { width: String(span), height: String(span), fill: '#fff' }),
-    svgEl('path', { d, fill: '#000' }),
+    svgEl('path', { d: modulesPath(matrix), fill: '#000' }),
   )
   return svg
 }
@@ -47,18 +48,16 @@ function drawCanvas(matrix: readonly (readonly boolean[])[]): HTMLCanvasElement 
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  const span = (matrix.length + QUIET * 2) * PNG_SCALE
+  const span = pngSide(matrix)
   canvas.width = span
   canvas.height = span
   ctx.imageSmoothingEnabled = false
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, span, span)
   ctx.fillStyle = '#000'
-  matrix.forEach((row, y) =>
-    row.forEach((dark, x) => {
-      if (dark) ctx.fillRect((x + QUIET) * PNG_SCALE, (y + QUIET) * PNG_SCALE, PNG_SCALE, PNG_SCALE)
-    }),
-  )
+  for (const { x, y } of darkCells(matrix)) {
+    ctx.fillRect(x * PNG_SCALE, y * PNG_SCALE, PNG_SCALE, PNG_SCALE)
+  }
   return canvas
 }
 
@@ -103,7 +102,7 @@ export function qrControl(): QrControl {
     try {
       const { encode } = await import('uqr')
       if (mine !== version) return
-      const matrix = encode(current.link, { ecc: 'M', border: 0 }).data
+      const matrix = encode(current.link, ENCODE_OPTIONS).data
       const svg = drawSvg(matrix, t('qrAlt', { link: current.link }))
       const downloadSvg = h(
         'button',
@@ -112,11 +111,11 @@ export function qrControl(): QrControl {
           class: 'mini',
           onclick: () => {
             const copy = svg.cloneNode(true) as SVGElement
-            const side = String((matrix.length + QUIET * 2) * PNG_SCALE)
+            const side = String(pngSide(matrix))
             copy.setAttribute('width', side)
             copy.setAttribute('height', side)
             const xml = new XMLSerializer().serializeToString(copy)
-            save(new Blob([xml], { type: 'image/svg+xml' }), `${current.name}.svg`)
+            save(new Blob([xml], { type: 'image/svg+xml' }), fileName(current.name, 'svg'))
           },
         },
         t('qrSvg'),
@@ -128,7 +127,7 @@ export function qrControl(): QrControl {
           class: 'mini',
           onclick: () => {
             drawCanvas(matrix)?.toBlob((blob) => {
-              if (blob) save(blob, `${current.name}.png`)
+              if (blob) save(blob, fileName(current.name, 'png'))
             }, 'image/png')
           },
         },
