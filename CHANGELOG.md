@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.3](https://github.com/Endika/txiki/compare/v0.14.2...v0.14.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** bump cross-spawn to 7.1 ([3bc54c6](https://github.com/Endika/txiki/commit/3bc54c604ea42de12890f364fd751dfad6ce7adf))
+
 ## [0.14.2](https://github.com/Endika/txiki/compare/v0.14.1...v0.14.2) (2026-11-05)
 
 
