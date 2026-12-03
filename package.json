@@ -16,7 +16,6 @@
     "test:coverage": "vitest run --coverage",
     "test:sql": "bash scripts/test-sql.sh",
     "test:geo-db": "bash scripts/test-geo-db.sh",
-    "secret-scan": "node scripts/secret-scan.mjs",
     "prepare": "husky"
   },
   "devDependencies": {
