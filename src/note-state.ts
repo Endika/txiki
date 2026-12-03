@@ -2,7 +2,7 @@ import { decryptNote, NOTE_MAX } from '@/note-crypto'
 
 export type NoteState = { kind: 'none' } | { kind: 'text'; text: string } | { kind: 'unreadable' }
 
-export function noteLength(text: string): number {
+function noteLength(text: string): number {
   return [...text].length
 }
 

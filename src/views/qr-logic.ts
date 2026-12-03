@@ -1,4 +1,4 @@
-export const QUIET = 4
+const QUIET = 4
 export const PNG_SCALE = 10
 export const ENCODE_OPTIONS = { ecc: 'M', border: 0 } as const
 

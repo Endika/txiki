@@ -4,7 +4,7 @@ import { dayLabel, localDay, shiftDay } from '@/format'
 import { t, type MessageKey } from '@/i18n'
 
 export const DAYS = 14
-export const HOUR_TICKS = [0, 6, 12, 18, 23]
+const HOUR_TICKS = [0, 6, 12, 18, 23]
 const CAPTION_ITEMS = 5
 
 export function dayAxis(now: number): { today: string; labels: string[] } {

@@ -12,7 +12,7 @@ import {
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
-export interface QrTarget {
+interface QrTarget {
   link: string
   name: string
 }
