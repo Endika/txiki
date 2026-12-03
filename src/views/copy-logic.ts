@@ -2,7 +2,7 @@ import { t, type MessageKey } from '@/i18n'
 
 export const COPIED_MS = 2000
 
-export type Glyph = 'copy' | 'lock' | 'check'
+type Glyph = 'copy' | 'lock' | 'check'
 
 export interface CopyFeedback {
   label: string

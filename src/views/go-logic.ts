@@ -1,7 +1,7 @@
 import { InvalidTargetError, type ClickResult } from '@/api/port'
 import type { ClientContext } from './types'
 
-export const MODEL_TIMEOUT_MS = 300
+const MODEL_TIMEOUT_MS = 300
 
 export const LOCATION_OPTIONS: PositionOptions = {
   timeout: 10_000,

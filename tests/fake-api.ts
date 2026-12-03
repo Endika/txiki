@@ -19,7 +19,7 @@ type FakeClick = {
   screen: { w: number; h: number } | null
 }
 
-export type FakeLink = {
+type FakeLink = {
   code: string
   token: string
   target: string

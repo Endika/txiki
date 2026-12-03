@@ -12,7 +12,7 @@ export const NOW = Date.parse('2026-10-30T12:00:00Z')
 
 type TurnstileFn = (el: HTMLElement, callbacks: TurnstileCallbacks) => TurnstileHandle
 
-export type Widget = {
+type Widget = {
   el: HTMLElement
   callbacks: TurnstileCallbacks
   reset: ReturnType<typeof vi.fn<() => void>>
