@@ -3,10 +3,10 @@ import { h, icon } from '@/dom'
 import { t } from '@/i18n'
 import { displayTarget } from '@/url'
 import {
-  LOCATION_OPTIONS,
   asksLocation,
   clickRequest,
   failureKind,
+  LOCATION_OPTIONS,
   modelWithin,
   once,
 } from './go-logic'

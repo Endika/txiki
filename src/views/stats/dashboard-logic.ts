@@ -1,8 +1,8 @@
 import type { Stats } from '@/api/port'
+import { shortDate } from '@/format'
 import { t } from '@/i18n'
 import { normalizeChannel, shortLink, statsLink } from '@/route'
 import { displayTarget } from '@/url'
-import { shortDate } from '@/format'
 
 export interface ChannelState {
   channel: string

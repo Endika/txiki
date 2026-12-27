@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { LOCALES, t, tables } from '@/i18n'
-import { $, mount, type Harness } from './helpers'
+import { $, type Harness, mount } from './helpers'
 
 let h: Harness
 

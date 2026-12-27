@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Route } from '@/route'
 import {
-  STORAGE_KEY,
   currentNav,
   gateFor,
   readStoredLocale,
+  STORAGE_KEY,
   storeLocale,
   widthOf,
 } from '@/views/app-logic'

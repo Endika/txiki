@@ -1,7 +1,7 @@
+import { clientIp, corsHeaders, referrerHost } from './request.ts'
+import { RPC_ERRORS } from './rpc-errors.ts'
 import { screenClass } from './screen.ts'
 import { isBot, parseUserAgent } from './ua.ts'
-import { RPC_ERRORS } from './rpc-errors.ts'
-import { clientIp, corsHeaders, referrerHost } from './request.ts'
 
 export type Deps = {
   rpc(name: string, args: Record<string, unknown>): Promise<unknown>

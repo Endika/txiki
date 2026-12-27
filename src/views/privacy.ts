@@ -1,5 +1,5 @@
 import { h } from '@/dom'
-import { t, type MessageKey } from '@/i18n'
+import { type MessageKey, t } from '@/i18n'
 import { splitAttribution } from './privacy-logic'
 import type { View } from './types'
 

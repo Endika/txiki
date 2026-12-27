@@ -3,7 +3,7 @@
 // staging tables txiki.asn_orgs_load, txiki.asn_ranges_load and txiki.city_es_ranges_load.
 // Also writes sample-es-ip.txt (a Spanish IPv4 from the data) to the output dir.
 import { createReadStream } from 'node:fs'
-import { mkdtemp, mkdir, open, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, open, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'

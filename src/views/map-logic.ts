@@ -1,7 +1,7 @@
 import type { Stats } from '@/api/port'
 import { clockTime, countryName, formatNumber } from '@/format'
 import { t, tCount } from '@/i18n'
-import { tier, tierRanges, type PointGroup, type World } from '@/map'
+import { type PointGroup, tier, tierRanges, type World } from '@/map'
 
 export interface Painted {
   code: string

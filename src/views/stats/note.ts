@@ -1,7 +1,7 @@
 import { h, icon } from '@/dom'
 import { t } from '@/i18n'
 import { NOTE_MAX } from '@/note-crypto'
-import { draftOf, noteFromText, planNoteSave, type NoteState } from '@/note-state'
+import { draftOf, type NoteState, noteFromText, planNoteSave } from '@/note-state'
 
 export interface NoteHost {
   note: NoteState

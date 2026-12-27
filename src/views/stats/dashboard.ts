@@ -3,11 +3,11 @@ import { h } from '@/dom'
 import { t, tCount } from '@/i18n'
 import { lastClickSentence } from '@/stats-logic'
 import { copyButton, fallbackInput } from '../copy'
+import { qrControl } from '../qr'
 import { charts, type MapHost } from './blocks'
 import { channelState, ownerLinks, qrName, targetLine } from './dashboard-logic'
 import { feed } from './feed'
-import { noteRow, type NoteHost } from './note'
-import { qrControl } from '../qr'
+import { type NoteHost, noteRow } from './note'
 
 export interface DashboardContext {
   code: string

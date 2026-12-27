@@ -2,8 +2,8 @@
 // Converts Natural Earth 1:110m (public domain, via world-atlas) into src/world-data.ts.
 import { readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { feature } from 'topojson-client'
 import countries from 'i18n-iso-countries'
+import { feature } from 'topojson-client'
 
 const require = createRequire(import.meta.url)
 const OUT = new URL('../src/world-data.ts', import.meta.url)

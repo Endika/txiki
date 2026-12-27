@@ -1,10 +1,10 @@
 import type { Stats } from '@/api/port'
-import { icon, h } from '@/dom'
+import { h, icon } from '@/dom'
 import { t } from '@/i18n'
 import { encryptNote } from '@/note-crypto'
-import { noteFromText, readNote, type NoteState } from '@/note-state'
+import { type NoteState, noteFromText, readNote } from '@/note-state'
 import { importLink, removeLink } from '@/storage'
-import { type WorldMap } from '../map'
+import type { WorldMap } from '../map'
 import type { View, ViewDeps } from '../types'
 import { dashboard } from './dashboard'
 

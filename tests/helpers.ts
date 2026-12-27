@@ -1,9 +1,9 @@
 import { vi } from 'vitest'
 import type { Stats, TxikiApi } from '@/api/port'
-import type { TurnstileCallbacks, TurnstileHandle } from '@/turnstile'
 import { mountApp } from '@/app'
-import type { ClientContext } from '@/views/types'
 import { setLocale } from '@/i18n'
+import type { TurnstileCallbacks, TurnstileHandle } from '@/turnstile'
+import type { ClientContext } from '@/views/types'
 import { createFakeApi, type FakeApi } from './fake-api'
 
 export const CLIENT: ClientContext = { lang: 'es-ES', tz: 'Europe/Madrid', referrer: '' }

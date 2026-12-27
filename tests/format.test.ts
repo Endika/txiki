@@ -7,11 +7,11 @@ import {
   languageName,
   localDay,
   relativeTime,
-  shortDate,
   shiftDay,
+  shortDate,
 } from '@/format'
-import { displayTarget, displayUrl, isHttpUrl, normalizeUrl } from '@/url'
 import { LOCALES, setLocale } from '@/i18n'
+import { displayTarget, displayUrl, isHttpUrl, normalizeUrl } from '@/url'
 
 const NOW = new Date(2026, 9, 30, 12, 0, 0).getTime()
 

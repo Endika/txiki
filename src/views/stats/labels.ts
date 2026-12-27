@@ -1,5 +1,5 @@
 import { countryName, languageName } from '@/format'
-import { t, type MessageKey } from '@/i18n'
+import { type MessageKey, t } from '@/i18n'
 
 const DEVICE_LABEL: Record<string, MessageKey> = {
   mobile: 'deviceMobile',

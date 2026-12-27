@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { encode } from 'uqr'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { shortLink } from '@/route'
 import { canvasAvailable } from '@/views/qr'
-import { $, mount, newFake, settle, type, type Harness } from './helpers'
+import { $, type Harness, mount, newFake, settle, type } from './helpers'
 
 let h: Harness
 

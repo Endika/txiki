@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { InvalidTargetError, NetworkError } from '@/api/port'
 import {
-  LOCATION_OPTIONS,
   asksLocation,
   clickRequest,
   failureKind,
+  LOCATION_OPTIONS,
   modelWithin,
   once,
   resolveWithin,
