@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NetworkError, type Stats, type TxikiApi } from '@/api/port'
-import { localDay } from '@/format'
 import { icon } from '@/dom'
+import { localDay } from '@/format'
 import { t } from '@/i18n'
 import { loadLinks, saveLink } from '@/storage'
-import { $, NOW, emptyStats, mount, newFake, settle, type, type Harness } from './helpers'
+import { $, emptyStats, type Harness, mount, NOW, newFake, settle, type } from './helpers'
 
 let h: Harness
 

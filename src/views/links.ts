@@ -3,7 +3,7 @@ import { t } from '@/i18n'
 import { readNote } from '@/note-state'
 import { statsHash } from '@/route'
 import { loadLinks, type SavedLink } from '@/storage'
-import { CONCURRENCY, hostOf, rowText, runPool, summarize, type Summary } from './links-logic'
+import { CONCURRENCY, hostOf, rowText, runPool, type Summary, summarize } from './links-logic'
 import type { View, ViewDeps } from './types'
 
 type Row = {

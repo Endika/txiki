@@ -1,11 +1,11 @@
 import { h } from '@/dom'
 import { t } from '@/i18n'
 import {
-  ENCODE_OPTIONS,
-  PNG_SCALE,
   darkCells,
+  ENCODE_OPTIONS,
   fileName,
   modulesPath,
+  PNG_SCALE,
   pngSide,
   span as spanOf,
 } from './qr-logic'

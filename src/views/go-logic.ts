@@ -1,4 +1,4 @@
-import { InvalidTargetError, type ClickResult } from '@/api/port'
+import { type ClickResult, InvalidTargetError } from '@/api/port'
 import type { ClientContext } from './types'
 
 const MODEL_TIMEOUT_MS = 300

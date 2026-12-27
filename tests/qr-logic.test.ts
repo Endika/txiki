@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ENCODE_OPTIONS, PNG_SCALE, fileName, modulesPath, pngSide } from '@/views/qr-logic'
+import { ENCODE_OPTIONS, fileName, modulesPath, PNG_SCALE, pngSide } from '@/views/qr-logic'
 
 const matrix = [
   [true, false, true],

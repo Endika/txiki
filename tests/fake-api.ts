@@ -1,12 +1,12 @@
-import { referrerHost } from '../supabase/functions/_shared/request.ts'
 import {
   CaptchaError,
+  type ClickResult,
   InvalidUrlError,
   RequestError,
-  type ClickResult,
   type Stats,
   type TxikiApi,
 } from '@/api/port'
+import { referrerHost } from '../supabase/functions/_shared/request.ts'
 
 type FakeClick = {
   at: string

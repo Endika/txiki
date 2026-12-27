@@ -8,10 +8,10 @@ import {
   fitViewBox,
   groupPoints,
   osmHref,
+  type PointGroup,
   percentAt,
   popoverPlacement,
   sameView,
-  type PointGroup,
   type ViewBox,
   type World,
 } from '@/map'

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { setLocale } from '@/i18n'
 import {
   canZoomOut,
   dotSize,
@@ -14,7 +15,6 @@ import {
   type ViewBox,
   type World,
 } from '@/map'
-import { setLocale } from '@/i18n'
 import { WORLD } from '@/world-data'
 
 const world: World = { viewBox: [-180, -84, 360, 144], countries: [] }

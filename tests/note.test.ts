@@ -3,7 +3,7 @@ import { NetworkError, type TxikiApi } from '@/api/port'
 import { t } from '@/i18n'
 import { decryptNote, encryptNote } from '@/note-crypto'
 import { saveLink } from '@/storage'
-import { $, mount, newFake, settle, type, type Harness } from './helpers'
+import { $, type Harness, mount, newFake, settle, type } from './helpers'
 
 let h: Harness
 

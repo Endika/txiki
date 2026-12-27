@@ -1,5 +1,5 @@
-import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { resolve } from 'node:path'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 const TURNSTILE = 'https://challenges.cloudflare.com'
 

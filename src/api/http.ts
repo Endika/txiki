@@ -1,6 +1,8 @@
+import { isHttpUrl } from '../url'
 import {
   CapacityError,
   CaptchaError,
+  type Count,
   InvalidTargetError,
   InvalidUrlError,
   isCode,
@@ -8,11 +10,9 @@ import {
   NetworkError,
   RateLimitedError,
   RequestError,
-  type Count,
   type Stats,
   type TxikiApi,
 } from './port'
-import { isHttpUrl } from '../url'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value instanceof Object && !Array.isArray(value)

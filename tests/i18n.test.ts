@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LOCALES, LOCALE_NAMES, detectLocale, isLocale, setLocale, t, tCount, tables } from '@/i18n'
+import { detectLocale, isLocale, LOCALE_NAMES, LOCALES, setLocale, t, tables, tCount } from '@/i18n'
 
 describe('i18n', () => {
   it('gives every locale exactly the same non-empty keys', () => {

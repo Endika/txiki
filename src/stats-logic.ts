@@ -1,6 +1,6 @@
 import type { Stats } from '@/api/port'
 import { countryName, relativeTime } from '@/format'
-import { t, type MessageKey } from '@/i18n'
+import { type MessageKey, t } from '@/i18n'
 
 type Click = Stats['recent'][number]
 type Point = Stats['points'][number]

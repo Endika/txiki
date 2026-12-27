@@ -1,10 +1,10 @@
 import type { Stats } from '@/api/port'
-import { barList, dayLine, hourColumns, type BarItem } from '@/charts'
+import { type BarItem, barList, dayLine, hourColumns } from '@/charts'
 import { h } from '@/dom'
 import { dayLabel } from '@/format'
-import { getLocale, t, type MessageKey } from '@/i18n'
-import { worldMap, type WorldMap } from '../map'
-import { DAYS, captionText, dayAxis, hasMapData, hourAxis } from './blocks-logic'
+import { getLocale, type MessageKey, t } from '@/i18n'
+import { type WorldMap, worldMap } from '../map'
+import { captionText, DAYS, dayAxis, hasMapData, hourAxis } from './blocks-logic'
 import {
   channel,
   city,

@@ -1,18 +1,18 @@
 import { h, icon } from '@/dom'
-import { t, type MessageKey } from '@/i18n'
+import { type MessageKey, t } from '@/i18n'
 import { encryptNote, NOTE_MAX } from '@/note-crypto'
 import { saveLink } from '@/storage'
 import type { TurnstileHandle } from '@/turnstile'
 import { displayUrl } from '@/url'
 import { copyButton, fallbackInput } from './copy'
 import {
+  type CreateResult,
   checkSubmission,
   clearsOnToken,
   createResult,
   errorKey,
   keepsToken,
   noteIsTooLong,
-  type CreateResult,
 } from './create-logic'
 import { qrControl } from './qr'
 import type { View, ViewDeps } from './types'

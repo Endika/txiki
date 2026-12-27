@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { importLink, loadLinks, removeLink, saveLink, type SavedLink } from '@/storage'
+import { importLink, loadLinks, removeLink, type SavedLink, saveLink } from '@/storage'
 
 const link = (code: string): SavedLink => ({
   code,

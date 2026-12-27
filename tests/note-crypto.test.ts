@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { NOTE_MAX, decryptNote, encryptNote } from '@/note-crypto'
+import { decryptNote, encryptNote, NOTE_MAX } from '@/note-crypto'
 
 const CODE = 'Ab3dE9x'
 const TOKEN = 'C'.repeat(43)

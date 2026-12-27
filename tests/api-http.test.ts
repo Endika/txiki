@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
+import { createHttpApi, parseStats } from '@/api/http'
 import {
   CapacityError,
   CaptchaError,
-  InvalidUrlError,
   InvalidTargetError,
+  InvalidUrlError,
   NetworkError,
   RateLimitedError,
   RequestError,
   type TxikiApi,
 } from '@/api/port'
-import { createHttpApi, parseStats } from '@/api/http'
 import { createFakeApi } from './fake-api'
 
 const URL_ = 'https://proj.supabase.co'

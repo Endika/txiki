@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { type Deps, handleClick, handleCreate } from '../../supabase/functions/_shared/handlers'
 import { RPC_ERRORS } from '../../supabase/functions/_shared/rpc-errors'
-import { handleClick, handleCreate, type Deps } from '../../supabase/functions/_shared/handlers'
 
 const IPV4 = '203.0.113.7'
 const IPV6 = '2001:db8::7'

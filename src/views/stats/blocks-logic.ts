@@ -1,7 +1,7 @@
 import type { Stats } from '@/api/port'
-import { OTHER_KEY, collapse, type BarItem } from '@/charts'
+import { type BarItem, collapse, OTHER_KEY } from '@/charts'
 import { dayLabel, localDay, shiftDay } from '@/format'
-import { t, type MessageKey } from '@/i18n'
+import { type MessageKey, t } from '@/i18n'
 
 export const DAYS = 14
 const HOUR_TICKS = [0, 6, 12, 18, 23]
