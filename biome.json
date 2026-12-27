@@ -64,12 +64,10 @@
             "allow": ["warn", "error"]
           }
         },
-        "noConfusingVoidType": "off",
         "noAssignInExpressions": "off"
       },
       "complexity": {
         "useLiteralKeys": "off",
-        "useOptionalChain": "off",
         "noImportantStyles": "off"
       },
       "correctness": {
