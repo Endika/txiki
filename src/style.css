@@ -60,7 +60,7 @@ body {
   min-height: 100dvh;
   background: var(--s-bg);
   color: var(--s-fg);
-  font: 400 15px/1.5 var(--sans);
+  font: 400 15px / 1.5 var(--sans);
   caret-color: var(--s-fg);
   overflow-wrap: break-word;
 }
@@ -185,7 +185,7 @@ a {
 
 .lang select {
   appearance: none;
-  font: 500 13px/1 var(--sans);
+  font: 500 13px / 1 var(--sans);
   color: var(--s-fg);
   background: var(--s-card);
   border: 1px solid var(--s-line);
@@ -310,7 +310,7 @@ legend {
 .field {
   width: 100%;
   min-width: 0;
-  font: 400 15px/1.4 var(--sans);
+  font: 400 15px / 1.4 var(--sans);
   color: var(--s-fg);
   background: var(--s-card);
   border: 1px solid var(--s-line-strong);
@@ -338,7 +338,7 @@ legend {
 }
 
 .field.mono {
-  font: 500 13.5px/1.4 var(--mono);
+  font: 500 13.5px / 1.4 var(--mono);
   background: var(--s-code);
   border-color: var(--s-line);
   text-overflow: ellipsis;
@@ -447,7 +447,7 @@ legend {
   border: 1px solid var(--s-btn);
   background: var(--s-btn);
   color: var(--s-btn-fg);
-  font: 600 15px/1 var(--sans);
+  font: 600 15px / 1 var(--sans);
 }
 
 .btn:hover:not(:disabled) {
@@ -488,7 +488,7 @@ legend {
   border: 1px solid var(--s-line-strong);
   background: var(--s-card);
   color: var(--s-fg);
-  font: 600 13.5px/1 var(--sans);
+  font: 600 13.5px / 1 var(--sans);
   white-space: nowrap;
 }
 
@@ -1057,7 +1057,7 @@ a.li:hover {
   background: var(--s-fg);
   color: var(--s-card);
   box-shadow: 0 0 0 2px var(--s-card);
-  font: 600 10px/1 var(--sans);
+  font: 600 10px / 1 var(--sans);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -1281,7 +1281,7 @@ a.li:hover {
 }
 
 .li .code.titled {
-  font: 600 14px/1.35 var(--sans);
+  font: 600 14px / 1.35 var(--sans);
   overflow-wrap: anywhere;
 }
 
