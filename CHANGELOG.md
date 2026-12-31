@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.4](https://github.com/Endika/txiki/compare/v0.14.3...v0.14.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** bump dev dependencies to clear security advisories ([6678d5b](https://github.com/Endika/txiki/commit/6678d5b3e06420ca92cfe61848a4d0c495fb7024))
+
 ## [0.14.3](https://github.com/Endika/txiki/compare/v0.14.2...v0.14.3) (2026-12-01)
 
 
